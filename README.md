@@ -3,8 +3,8 @@
 A miniature AI: a transformer with about 1.2 million parameters, trained from scratch, that you can
 talk to and look inside. Everything runs in the browser, with no server and no libraries.
 
-> **Status: the first real model is training.** The code on `main` is complete and tested. The trained weights and
-> the measured accuracy are not in the repository yet.
+> **Status: a first trained model is in `web/model/`.** On the exam it gets 98.8% of 344 never-seen questions and
+> 99.6% of 480 fixed phrases right. A second training pass, on everyday rephrasings, is under way.
 
 ## What it can do
 
