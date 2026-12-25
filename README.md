@@ -3,6 +3,8 @@
 A miniature AI: a transformer with about 1.2 million parameters, trained from scratch, that you can
 talk to and look inside. Everything runs in the browser, with no server and no libraries.
 
+**Try it: <https://aurelianware.com/mote/>**
+
 > The trained model is in `web/model/`. It answers 98.8% of never-seen exam questions exactly, but freely worded
 > messages go less well: see [How good is it](#how-good-is-it).
 
