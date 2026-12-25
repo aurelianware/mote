@@ -31,5 +31,5 @@ export function createAboutView({ model, bytes }, trainlog, results) {
   $('school-loss').replaceChildren(lineChart(trainlog.losses.map(([, tokens, loss]) => [millions(tokens), loss]),
     { label: 'Loss against millions of characters of practice', xUnit: 'M chars', yMax: 3, width: 560 }));
   $('school-accuracy').replaceChildren(lineChart(trainlog.evals.map((e) => [millions(e.tokens), 100 * e.mean]),
-    { label: 'Accuracy against millions of characters of practice', xUnit: 'M chars', yMax: 100, format: (v) => `${Math.round(v)}%`, width: 560 }));
+    { label: 'Accuracy against millions of characters of practice', xUnit: 'M chars', yMax: 100, format: (v) => `${Math.floor(v * 10) / 10}%`, width: 560 }));
 }
