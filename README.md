@@ -3,8 +3,8 @@
 A miniature AI: a transformer with about 1.2 million parameters, trained from scratch, that you can
 talk to and look inside. Everything runs in the browser, with no server and no libraries.
 
-> **Status: a first trained model is in `web/model/`.** On the exam it gets 98.8% of 344 never-seen questions and
-> 99.6% of 480 fixed phrases right. A second training pass, on everyday rephrasings, is under way.
+> **Status: a trained model is in `web/model/`.** On the exam it gets 98.6% of 416 never-seen questions and all 416
+> fixed phrases right. Freely worded messages go less well: see [How good is it](#how-good-is-it).
 
 ## What it can do
 
@@ -18,6 +18,18 @@ talk to and look inside. Everything runs in the browser, with no server and no l
 The page also has an **inspector** (for every character: what else it considered, its best guess after each layer,
 and where each attention head looked), a held-out **exam** you can run yourself, and a **lab** that trains a brand-new
 tiny transformer in your browser tab while you watch.
+
+## How good is it
+
+| Test | Result |
+|---|---|
+| Exam questions built from numbers, words and names never used in training | 410 of 416 (98.6%) |
+| Exam questions that are fixed phrases, such as greetings, seen in training | 416 of 416 |
+| 40 freely worded messages, written before the last round of fixes and read only after it | about 35 of 40 |
+
+The exam reuses the sentence patterns Mote practised, so it shows that Mote learned the rules, not that it
+understands any wording. None of the never-seen exam prompts turned up in a million freshly generated training
+samples. Reword a request unusually and it may refuse, or misread it.
 
 ## What it is not
 
