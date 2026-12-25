@@ -417,6 +417,13 @@ def _rand_segments(rng: random.Random, arg: str, sentence: str) -> list[tuple[st
 
 @skill("tool.dice", weight=0.6, examples=("Roll a dice", "Roll a d20"), canned=True)
 def _dice(rng, split):
+    if rng.random() < 0.15:
+        text = rng.choice(["roll two dice", "roll 2 dice", "roll a pair of dice", "roll two d6"])
+        first, second = (tools.rand("1-6", rng.random()) for _ in range(2))
+        segments = [("call", "rand:1-6"), ("result", first), ("call", "rand:1-6"), ("result", second),
+                    ("text", f"You rolled a {first} and a {second}.")]
+        return Sample("tool.dice", decorate(rng, text, "command"), segments,
+                      background_mem(rng, split), background_calc(rng))
     if rng.random() < 0.35:
         sides, text = 6, rng.choice(["roll a dice", "roll a die", "roll the dice", "roll dice"])
     else:

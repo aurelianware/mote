@@ -25,7 +25,7 @@ _NOT_A_NAME = frozenset(FEELINGS) | frozenset(RESERVED) | frozenset(WORDS)
 
 SET_FRAMES = {
     "name": ["my name is {v}", "my name is {v}", "call me {v}", "i'm {v}", "i am {v}", "my name's {v}",
-             "you can call me {v}"],
+             "you can call me {v}", "i'm called {v}", "i am called {v}", "people call me {v}", "they call me {v}"],
     "age": ["i am {v}", "i'm {v}", "i'm {v} years old", "i am {v} years old", "my age is {v}"],
     "city": ["i live in {v}", "i'm from {v}", "i am from {v}", "my city is {v}", "i moved to {v}"],
     "job": ["i am {a} {v}", "i'm {a} {v}", "i work as {a} {v}", "my job is {v}"],

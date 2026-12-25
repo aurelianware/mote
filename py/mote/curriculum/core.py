@@ -476,6 +476,7 @@ def background_calc(rng: random.Random) -> bool:
 # ----------------------------------------------------------------------------
 
 DECORATE_PROBABILITY = 0.4
+STACK_PROBABILITY = 0.3  # of those, how often a lead-in and an ending come together
 
 # (prefix, suffix) pairs: the ways people pad a request. The model has to learn to look
 # through every one of them for every skill.
@@ -502,7 +503,7 @@ _WORD = re.compile(r"[a-z]+")
 def decorate(rng: random.Random, text: str, kind: str) -> str:
     """Sometimes wrap a user text in an address or politeness phrase.
 
-    With probability 0.3 one wrapper of ``WRAPPERS[kind]`` is applied, e.g.
+    Now and then a wrapper of ``WRAPPERS[kind]`` is applied (sometimes a lead-in and an ending), e.g.
     ``"reverse banana"`` -> ``"hey mote, reverse banana"`` or ``"reverse banana please"``.
     ``kind`` says what is grammatical: ``"question"``, ``"command"`` or ``"statement"``
     (use ``"statement"`` whenever the text ends in a value the user states, such as a name).
@@ -515,6 +516,12 @@ def decorate(rng: random.Random, text: str, kind: str) -> str:
     if rng.random() >= DECORATE_PROBABILITY:
         return text
     prefix, suffix = rng.choice(WRAPPERS[kind])
+    others = [w for w in WRAPPERS[kind] if bool(w[0]) != bool(prefix)]
+    if others and rng.random() < STACK_PROBABILITY:
+        second = rng.choice(others)
+        both = (prefix or second[0], suffix or second[1])
+        if set(_WORD.findall(both[0])).isdisjoint(_WORD.findall(both[1])):
+            prefix, suffix = both
     if not set(_WORD.findall(prefix + suffix)).isdisjoint(_WORD.findall(text)):
         return text
     wrapped = prefix + text + suffix

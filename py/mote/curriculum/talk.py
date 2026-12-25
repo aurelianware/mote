@@ -237,6 +237,14 @@ canned(
     weight=0.6, kind="command", examples=("What can you do?",),
 )
 
+canned(
+    "self.history",
+    ["what did i just say", "what did i say", "what did i just ask you", "what was my last message",
+     "do you remember what i said", "repeat what i just said", "what did i say before"],
+    ["I can't see earlier messages. Only my notebook carries over from one turn to the next."],
+    weight=0.3,
+)
+
 # ----------------------------------------------------------------------------
 # fallback.*
 # ----------------------------------------------------------------------------
@@ -249,6 +257,7 @@ _COUNTRIES = ["peru", "kenya", "japan", "brazil", "norway", "egypt", "india", "c
               "canada", "mexico", "ghana", "france", "italy", "poland", "turkey", "vietnam", "iceland"]
 _GADGETS = ["telephone", "radio", "camera", "airplane", "computer", "television", "bicycle", "printing press",
             "light bulb", "microscope", "compass", "steam engine"]
+_COUNTED = ["continents", "oceans", "countries", "stars", "people", "rivers", "languages", "islands", "trees", "birds"]
 _SPORTS = ["football", "tennis", "cricket", "hockey", "baseball", "rugby", "golf", "chess"]
 _PEOPLE = ["boss", "teacher", "landlord", "neighbor", "friend", "team", "doctor", "client"]
 _TOPICS = ["space", "history", "cats", "music", "love", "the sea", "autumn", "robots", "dragons", "coffee",
@@ -276,6 +285,9 @@ def _unknown(r: random.Random) -> str:
         lambda: f"who won the world cup in {r.randrange(1950, 2026)}",
         lambda: f"who won the election in {pick(_COUNTRIES)}",
         lambda: f"what happened in {r.randrange(1000, 2026)}",
+        lambda: f"how many {pick(_COUNTED)} are there",
+        lambda: f"how many {pick(_COUNTED)} are in {pick(_COUNTRIES)}",
+        lambda: f"how many {pick(_COUNTED)} are there in the world",
         lambda: f"who was the first person to {pick(['walk on the moon', 'climb everest', 'sail around the world'])}",
         lambda: f"what's the score of the {pick(_SPORTS)} game",
         lambda: f"what's the weather in {pick(CITIES)}",
