@@ -36,7 +36,8 @@ Across skills:
 
 * **conflict**: no user text is produced by two different skills. One case is allowed,
   because the calculator switch tells the two apart: a skill that was only ever generated
-  with the calculator on may share texts with one that was only generated with it off.
+  with the calculator on may share texts with one that was only generated with it off,
+  and likewise for skills that only ever see an empty or only ever a filled notebook.
 
 The command prints one table row per skill (the ``split`` column says whether the split
 rule was checked or the skill counts as canned), then every problem, and exits with status 1
@@ -425,6 +426,7 @@ class SkillReport:
     supervised: int = 0  # summed over all samples
     texts: set[str] = field(default_factory=set)  # distinct user texts
     calc_flags: set[bool] = field(default_factory=set)  # calculator states the skill was seen with
+    mem_flags: set[bool] = field(default_factory=set)  # notebooks seen: non-empty (True), empty (False)
     canned: bool = False  # exempt from the split rule (declared, or too few distinct user texts)
     problems: list[str] = field(default_factory=list)
 
@@ -555,6 +557,7 @@ def check_skill(name: str, n: int = 300, seed: int = 0, tokenizer: Tokenizer | N
                 report.supervised += generated
                 report.texts.add(sample.user)
                 report.calc_flags.add(sample.calc)
+                report.mem_flags.add(bool(sample.mem))
                 sound[split].append(sample)
             report.problems += [f"{problem} {where}" for problem in problems]
     report.canned = is_canned(name, len(report.texts), report.samples)
@@ -580,9 +583,10 @@ def check_conflicts(reports: Iterable[SkillReport]) -> list[str]:
     problems = []
     for text in sorted(producers):
         for first, second in itertools.combinations(sorted(producers[text], key=lambda report: report.name), 2):
-            # A calculator-on-only skill and a calculator-off-only skill can share a text:
-            # the <nocalc> flag tells the model which one is meant (calc.* versus mental.*).
-            if first.calc_flags & second.calc_flags:
+            # Two skills may share a text if their inputs still differ: one only ever runs with the
+            # calculator on and the other with it off (calc.* and mental.*), or one only with an
+            # empty notebook and the other only with a filled one (mem.recall_empty and mem.recall.*).
+            if first.calc_flags & second.calc_flags and first.mem_flags & second.mem_flags:
                 problems.append(f"conflict: {first.name} and {second.name} both produce the user text {text!r}")
     return problems
 

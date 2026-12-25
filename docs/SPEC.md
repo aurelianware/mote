@@ -445,7 +445,8 @@ def is_heldout(key: str) -> bool                 # zlib.crc32(key) % 10 == 0
 - **accept.** When the model may legitimately answer in several ways (random choice among canned variants), `accept`
   lists every acceptable segments list for that exact (user, mem, calc) input and `segments` is one of them chosen
   uniformly. Deterministic skills leave `accept=None`.
-- **No conflicts.** The same user text must never be produced by two different skills.
+- **No conflicts.** The same user text must never be produced by two different skills, unless their inputs can
+  never coincide: the two see opposite calculator states, or one sees only an empty notebook and the other never does.
 - **Family modules.** `mote.curriculum` imports `core` and then the family modules `talk` (chat, self, help, fallback),
   `knowledge` (facts, fun), `arith` (calc, mental, word, tool), `symbols` (str, num), `memory_skills` (mem). The environment
   variable `MOTE_FAMILIES` (comma-separated module names) restricts which family modules are imported.

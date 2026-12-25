@@ -43,9 +43,10 @@ Writing a skill
   JavaScript share and build literal parts with ``regex_literal``, not ``re.escape``.
 * Outputs are short, friendly, plain sentences in sentence case that end with ``.``, ``!``
   or ``?``. A whole encoded sample has at most 400 tokens, at most 320 of them generated.
-* The same user text must never be produced by two different skills. (The one exception:
-  a skill that is only ever generated with the calculator on may share texts with a skill
-  that is only ever generated with it off, as ``calc.*`` and ``mental.*`` do.)
+* The same user text must never be produced by two different skills, unless their inputs
+  can never coincide: one skill only runs with the calculator on and the other with it off
+  (``calc.*`` and ``mental.*``), or one only with an empty notebook and the other only with a
+  filled one (``mem.recall_empty`` and ``mem.recall.*``).
 
 The train/eval split
 --------------------
