@@ -1,0 +1,10 @@
+{
+  "name": "mote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mote: a miniature AI. A from-scratch transformer with a zero-dependency JS engine.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/js/"
+  }
+}

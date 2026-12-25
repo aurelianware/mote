@@ -1,0 +1,12 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Training outputs. The trained model that ships is web/model/mote.json.
+runs/
+
+# Node, OS
+node_modules/
+.DS_Store
