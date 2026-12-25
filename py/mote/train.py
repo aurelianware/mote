@@ -314,7 +314,7 @@ def worker(rank: int, args: argparse.Namespace, port: int) -> None:
             record = record_of(loss=round(smooth_loss, 4), lr=round(optimizers[0][0].param_groups[0]["lr"], 6),
                                tok_per_s=round(rate), data_share=round(data_seconds / max(now - started, 1e-9), 3))
             note(record)
-            print(f"{record['t']:7.0f}s step {step:6d} tokens {total_tokens / 1e6:7.2f}M loss {smooth_loss:.4f} "
+            print(f"{record['t']:7.0f}s step {record['step']:6d} tokens {record['tokens'] / 1e6:7.2f}M loss {smooth_loss:.4f} "
                   f"lr {record['lr']:.2e} {rate:6.0f} tok/s", flush=True)
             last_log, last_tokens = now, total_tokens
 
