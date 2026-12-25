@@ -136,7 +136,9 @@ _fact(
 _fact(
     "facts.color",
     [([f"what color is {article(t)} {t}", f"what colour is {article(t)} {t}", f"what is the color of {article(t)} {t}"],
-      f"{article(t).capitalize()} {t} is {c}.") for t, c in COLOURS_OF.items()],
+      f"{article(t).capitalize()} {t} is {c}.") for t, c in COLOURS_OF.items()]
+    + [([f"what color is {t}", f"what colour is {t}", f"what is the color of {t}"], f"{t.capitalize()} is {c}.")
+       for t, c in [("the sky", "blue"), ("grass", "green"), ("snow", "white"), ("blood", "red"), ("coal", "black")]],
     weight=0.6, examples=("What color is a banana?",),
 )
 _fact(
@@ -230,7 +232,7 @@ FUN_FACTS = [
 canned(
     "fun.joke",
     ["tell me a joke", "joke", "tell a joke", "make me laugh", "say something funny", "tell me another joke",
-     "got any jokes", "do you know any jokes"],
+     "got any jokes", "do you know any jokes", "another joke", "one more joke", "tell me one more"],
     JOKES, weight=1.0, kind="command", examples=("Tell me a joke",),
 )
 canned(

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mote, a miniature AI</title>
+<meta name="claude:search" content="Mote is a miniature AI that runs entirely in this page: a small transformer trained from scratch that chats, does sums, plays word games and uses a notebook, calculator and clock. Open the inspector to see what it considered and where it looked for every character, sit it through a held-out exam, or train a tiny language model in the lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:ital,wght@0,300..700;1,300..700&amp;family=STIX+Two+Text:ital,wght@0,400..700;1,400..700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<div class="app" id="app" data-view="chat">
+
+  <header class="masthead">
+    <a class="wordmark" href="#chat" aria-label="Mote, back to chat">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 .5v5.5M12 18v5.5M.5 12H6M18 12h5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle class="speck" cx="12" cy="12" r="2.7"/></svg>
+      <span>Mote</span>
+    </a>
+    <span class="tagline">a miniature AI</span>
+    <nav class="nav" aria-label="Views">
+      <a href="#chat">Chat</a>
+      <a href="#exam">Exam</a>
+      <a href="#lab">Lab</a>
+      <a href="#about">About</a>
+    </nav>
+    <button type="button" class="theme-btn" id="theme-toggle">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>
+      <span id="theme-toggle-text">Dark</span>
+    </button>
+  </header>
+
+  <main class="views">
+
+    <section class="view view-chat" id="view-chat" aria-label="Chat">
+      <div class="tray">
+        <section class="notebook" aria-labelledby="notebook-title">
+          <h2 class="notebook-title" id="notebook-title"><span class="lab">Notebook</span> <small id="notebook-count"></small></h2>
+          <ul class="slots" id="slots"></ul>
+          <span class="slots-more" id="slots-more"></span>
+        </section>
+
+        <div class="transcript" id="transcript" role="log" aria-label="Conversation with Mote" tabindex="0">
+          <div class="transcript-inner" id="turns">
+            <div class="welcome" id="welcome">
+              <p class="welcome-title">Say something small to a small mind.</p>
+              <p class="welcome-note" id="load-status">Loading the model&hellip;</p>
+              <div class="load-bar" id="load-bar" aria-hidden="true"><i></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bench">
+          <div class="dials" role="group" aria-label="Settings">
+            <label class="switch"><span class="lab">Calculator</span><input type="checkbox" role="switch" id="calculator" checked><span class="switch-track" aria-hidden="true"></span><span class="switch-state"><span class="on">on</span><span class="off">off</span></span></label>
+            <label class="switch"><span class="lab">Show thinking</span><input type="checkbox" role="switch" id="show-thinking" checked><span class="switch-track" aria-hidden="true"></span><span class="switch-state"><span class="on">on</span><span class="off">off</span></span></label>
+            <div class="temp">
+              <label class="lab" for="temperature">Temperature</label>
+              <div class="temp-scale">
+                <input type="range" id="temperature" min="0" max="1.5" step="0.1" value="0.5">
+                <div class="temp-rule" aria-hidden="true"></div>
+                <div class="temp-ticks" aria-hidden="true"><span>0</span><span>0.5</span><span>1.0</span><span>1.5</span></div>
+              </div>
+              <output class="temp-value" id="temperature-value" for="temperature">0.5</output>
+            </div>
+          </div>
+          <div class="chips" id="chips" aria-label="Examples to try"></div>
+          <form class="composer" id="composer">
+            <label class="vh" for="message">Message to Mote, up to 96 characters</label>
+            <input type="text" id="message" maxlength="96" autocomplete="off" placeholder="Ask Mote something" disabled>
+            <span class="count"><b id="message-count">0</b>&nbsp;/ 96</span>
+            <button type="submit" class="send" id="send" disabled>Send</button>
+          </form>
+        </div>
+      </div>
+
+      <aside class="scope" id="inspector" aria-labelledby="inspector-title" data-fig="candidates">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        <header class="scope-head">
+          <h2 id="inspector-title">Inspector</h2>
+          <p class="scope-where" id="scope-where"></p>
+          <button type="button" class="scope-close" id="close-inspector" aria-label="Close the inspector"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        </header>
+        <p class="scope-empty" id="scope-empty">Every character Mote writes can be examined here: what else it considered, how its guess formed layer by layer, and where it looked. Ask it something, then pick a character.</p>
+
+        <div class="scope-body" id="scope-body" hidden>
+          <div class="stage">
+            <button type="button" class="step" id="step-back" aria-label="Previous character"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M6.5 1L1.5 6l5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+            <div class="strip">
+              <ol class="strip-side strip-before" id="strip-before" aria-label="Characters before it"></ol>
+              <div class="lens" id="lens" role="img"><span class="lens-field" id="lens-field" aria-hidden="true"></span></div>
+              <ol class="strip-side strip-after" id="strip-after" aria-label="Characters after it"></ol>
+            </div>
+            <button type="button" class="step" id="step-on" aria-label="Next character"><svg viewBox="0 0 8 12" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          </div>
+
+          <dl class="readout" id="readout"></dl>
+
+          <div class="fig-tabs" role="tablist" aria-label="What to look at">
+            <button type="button" role="tab" data-fig="candidates" aria-selected="true">Considered</button>
+            <button type="button" role="tab" data-fig="layers" aria-selected="false">Layers</button>
+            <button type="button" role="tab" data-fig="attention" aria-selected="false">Attention</button>
+          </div>
+
+          <div class="figs">
+            <section class="fig fig-candidates" aria-labelledby="fig1-title">
+              <header class="fig-head"><span class="fig-no lab">Fig. 1</span><h3 id="fig1-title">What it considered</h3></header>
+              <ol class="cands" id="cands"></ol>
+              <p class="caption" id="cands-caption"></p>
+            </section>
+
+            <section class="fig fig-layers" aria-labelledby="fig2-title">
+              <header class="fig-head"><span class="fig-no lab">Fig. 2</span><h3 id="fig2-title">How the guess formed</h3></header>
+              <ol class="layers" id="layers"></ol>
+              <p class="caption" id="layers-caption"></p>
+            </section>
+
+            <section class="fig fig-attention" aria-labelledby="fig3-title">
+              <span class="fig-no lab">Fig. 3</span>
+              <h3 id="fig3-title">Where it looked</h3>
+              <div class="att-now"><strong id="att-name"></strong><button type="button" class="btn btn-small" id="att-average">Average all</button></div>
+              <p class="caption att-caption" id="att-caption"></p>
+              <div class="plate-wrap"><div class="plate" id="plate" role="radiogroup" aria-label="Pick one attention head"></div></div>
+              <p class="plate-note">One well per head. Darker wells focus harder.</p>
+              <div class="scale" id="att-scale"></div>
+              <div class="context" id="context" aria-label="Everything Mote could see, shaded by attention"></div>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="view page" id="view-exam" aria-label="Exam" hidden>
+      <div class="page-inner">
+        <header class="page-head">
+          <div>
+            <h1>Exam</h1>
+            <p class="lead" id="exam-lead">Loading the questions&hellip;</p>
+          </div>
+          <div class="page-actions"><span class="runinfo" id="exam-info" aria-live="polite"></span><button type="button" class="btn btn-primary" id="exam-run" disabled>Run the exam</button></div>
+        </header>
+        <div class="tally" id="tally" hidden></div>
+        <div class="exam-grid" id="exam-grid" hidden>
+          <section aria-labelledby="assay-title">
+            <h2 class="panel-title" id="assay-title">Results by skill</h2>
+            <p class="key"><span><i class="w"></i> one skill, everything right</span><span><i class="w" data-miss style="--m:2">2</i> how many it got wrong</span></p>
+            <table class="assay">
+              <thead><tr><th class="lab" scope="col">Family</th><th class="lab" scope="col">Skills</th><th class="lab num" scope="col">Right</th><th class="lab num" scope="col">Rate</th></tr></thead>
+              <tbody id="assay"></tbody>
+            </table>
+          </section>
+          <section aria-labelledby="misses-title">
+            <h2 class="panel-title" id="misses-title">What went wrong</h2>
+            <p class="panel-note" id="misses-note"></p>
+            <div class="misses" id="misses"></div>
+            <button type="button" class="btn" id="misses-all" hidden></button>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <section class="view page" id="view-lab" aria-label="Lab" hidden>
+      <div class="page-inner">
+        <header class="page-head">
+          <div>
+            <h1>Lab</h1>
+            <p class="lead">Train a brand-new, far smaller transformer from scratch in this tab. It starts as random numbers and learns one task while you watch.</p>
+          </div>
+        </header>
+        <div class="lab-controls">
+          <fieldset class="segmented" id="lab-tasks" style="margin:0;padding:0;min-width:0">
+            <legend class="vh">Task to learn</legend>
+          </fieldset>
+          <div class="page-actions">
+            <button type="button" class="btn btn-primary" id="lab-start">Start training</button>
+            <button type="button" class="btn" id="lab-reset">Reset</button>
+            <span class="runinfo" id="lab-size"></span>
+          </div>
+        </div>
+        <div class="lab-own" id="lab-own" hidden>
+          <label class="lab" for="lab-text">Your text (the model learns to continue it; 200 to 20,000 characters)</label>
+          <textarea id="lab-text" rows="5" maxlength="20000" spellcheck="false"></textarea>
+        </div>
+        <div class="lab-status">
+          <dl class="lab-readouts">
+            <div><dt class="lab">Step</dt><dd id="lab-step">0</dd></div>
+            <div><dt class="lab">Speed</dt><dd id="lab-speed">&ndash;</dd></div>
+            <div><dt class="lab">Loss</dt><dd id="lab-loss">&ndash;</dd></div>
+            <div><dt class="lab" id="lab-score-label">Accuracy</dt><dd id="lab-accuracy">&ndash;</dd></div>
+            <div><dt class="lab">Time</dt><dd id="lab-time">0 s</dd></div>
+          </dl>
+          <div class="progress" id="lab-progress" style="--p:0" role="img" aria-label="Training progress"><i></i></div>
+        </div>
+        <div class="lab-grid">
+          <figure class="chartcard">
+            <h3>Loss</h3>
+            <p>How wrong its guesses are. Lower is better.</p>
+            <div id="lab-loss-chart"></div>
+          </figure>
+          <figure class="chartcard">
+            <h3 id="lab-acc-title">Accuracy</h3>
+            <p id="lab-acc-note">Share of new questions it answers exactly.</p>
+            <div id="lab-acc-chart"></div>
+          </figure>
+          <section class="chartcard" aria-labelledby="samples-title">
+            <h3 id="samples-title">What it writes</h3>
+            <p id="lab-samples-note">Questions it has never trained on.</p>
+            <div class="table-scroll" id="lab-samples"></div>
+          </section>
+        </div>
+        <p class="panel-note">This newborn is not Mote. It runs the same engine and learns the same way, with a small fraction of the parameters and practice.</p>
+      </div>
+    </section>
+
+    <section class="view page" id="view-about" aria-label="About" hidden>
+      <div class="page-inner">
+        <header class="page-head">
+          <div>
+            <h1>About Mote</h1>
+            <p class="lead">A whole AI, small enough to study. It is built the same way as the big assistants, at a tiny fraction of their size.</p>
+          </div>
+        </header>
+        <div class="about-grid">
+          <div class="label-card">
+            <div class="label-card-inner">
+              <div><p class="label-name">Mote</p><p class="label-kind">a transformer, trained from scratch</p></div>
+              <dl class="label-fields" id="label-fields"></dl>
+              <p class="label-foot">One token is one character. Its whole alphabet is the 95 printable keyboard characters, a line break and 17 markers.</p>
+            </div>
+          </div>
+          <div class="prose">
+            <h2 class="panel-title">How it works</h2>
+            <p>Mote reads your message one character at a time, then writes its reply one character at a time. For each character it rates all 113 tokens and picks one. The inspector shows that moment: the ratings, how they changed from layer to layer, and which earlier characters it was reading.</p>
+            <p>It learned from practice conversations written by a program: small talk, sums, word games, a few hundred facts, and how to use its notebook, calculator, clock and dice. It has never read the internet.</p>
+            <p>Sums with the calculator switched off are done on its own, in a scratchpad you can open. Everything runs in this page. Nothing you type is sent anywhere.</p>
+          </div>
+          <div class="prose">
+            <h2 class="panel-title">Honest limits</h2>
+            <ul class="limits">
+              <li>It knows only what its practice taught it. Outside that it should say so, and sometimes it just gets it wrong.</li>
+              <li>Each turn starts fresh. It sees its notebook and your message, not the earlier conversation.</li>
+              <li>The notebook holds eight kinds of fact about you and nothing else.</li>
+              <li>In its head it adds and subtracts numbers up to 9,999 and multiplies up to 12 by 12.</li>
+              <li>It reads the first 96 characters of a message.</li>
+              <li>It is not conscious and has no feelings.</li>
+            </ul>
+          </div>
+        </div>
+        <section aria-labelledby="school-title" id="school" hidden>
+          <h2 class="panel-title" id="school-title">How it learned</h2>
+          <p class="panel-note" id="school-note"></p>
+          <div class="school-grid">
+            <figure class="chartcard"><h3>Loss during training</h3><p>How wrong its guesses were.</p><div id="school-loss"></div></figure>
+            <figure class="chartcard"><h3>Accuracy during training</h3><p>Share of test questions answered exactly, averaged over all skills.</p><div id="school-accuracy"></div></figure>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="databar" aria-label="About this model">
+    <span class="scalebar"><i aria-hidden="true"></i>10 characters = 10 tokens</span>
+    <span><b id="bar-params">&ndash;</b> parameters</span>
+    <span><b id="bar-layers">&ndash;</b> layers</span>
+    <span><b id="bar-heads">&ndash;</b> heads</span>
+    <span><b id="bar-vocab">113</b> tokens</span>
+    <span class="speed" id="bar-speed" hidden><b></b> tokens a second</span>
+    <span class="databar-note">Runs in this page. Nothing you type leaves it.</span>
+  </footer>
+</div>
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

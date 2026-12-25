@@ -3,10 +3,8 @@
 A miniature AI: a transformer with about 1.2 million parameters, trained from scratch, that you can
 talk to and look inside. Everything runs in the browser, with no server and no libraries.
 
-> **Status: under construction.** On `main` now: the specification, the Python core and reference model, and the
-> JavaScript engine, each with passing tests. Still to come: the skill curriculum, the trainer, the agent runtime
-> and the web app, so some of what this page describes does not exist yet. There is no trained model yet, and no
-> accuracy figures until there is one to measure.
+> **Status: the first real model is training.** The code on `main` is complete and tested: curriculum, trainer,
+> agent runtime, engine and web app. The trained weights and the measured accuracy are not in the repository yet.
 
 ## What it is
 
@@ -16,7 +14,7 @@ talk to and look inside. Everything runs in the browser, with no server and no l
   notebook of facts you tell it. Constrained decoding keeps its output well-formed.
 - **The engine.** Inference and training in plain JavaScript, with hand-written backpropagation. It is checked
   against a PyTorch reference implementation, down to the gradients.
-- **The curriculum.** Synthetic practice conversations covering about 70 skills. Part of every skill's inputs is
+- **The curriculum.** Synthetic practice conversations covering 103 skills. Part of every skill's inputs is
   held out of training, so the exam measures generalisation rather than recall.
 
 ## What it is not
@@ -30,9 +28,11 @@ thousands of times smaller than the large language models people use every day.
 |---|---|
 | `docs/SPEC.md` | The technical contract between the Python and JavaScript sides |
 | `shared/` | Vocabulary, cross-language test vectors, PyTorch parity fixtures |
-| `py/mote/` | Reference model, curriculum, trainer |
+| `py/mote/` | Reference model, curriculum, trainer, export |
 | `web/engine/` | JavaScript transformer: inference, backpropagation, optimizer |
 | `web/runtime/` | JavaScript agent runtime: tools, notebook, constrained decoding |
+| `web/app/`, `web/lab/` | The page: chat, inspector, exam, about, and the training lab |
+| `tools/` | Command-line chat and exam |
 
 ## Running the tests
 

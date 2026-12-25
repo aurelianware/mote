@@ -32,7 +32,7 @@ def _by_name(plain: list[str], named: list[str]):
 canned(
     "chat.greet",
     ["hi", "hello", "hey", "hiya", "hi there", "hello there", "howdy", "yo", "good morning", "good afternoon",
-     "good evening", "greetings"],
+     "good evening", "greetings", "hey there", "hi mote there", "morning"],
     _by_name(["Hello! I'm Mote.", "Hi there!"], ["Hello, {name}!", "Hi, {name}!"]),
     weight=1.0, kind=None, examples=("Hello!", "Good morning"),
 )
@@ -107,7 +107,7 @@ canned(
 canned(
     "chat.insult",
     ["you are stupid", "you're dumb", "you're useless", "i hate you", "you are bad at this", "shut up",
-     "you're annoying"],
+     "you're annoying", "you're stupid", "you are useless", "you suck", "you are dumb"],
     ["Sorry I let you down. I'm tiny, but I'll keep trying."],
     weight=0.4, kind=None,
 )
@@ -256,6 +256,8 @@ def _unknown(r: random.Random) -> str:
         lambda: f"who won the {pick(_SPORTS)} match",
         lambda: f"what's the score of the {pick(_SPORTS)} game",
         lambda: f"what's the weather in {pick(CITIES)}",
+        lambda: pick(["what's the weather", "what is the weather like", "how is the weather today",
+                      "what is the meaning of life", "why is the sky blue", "can you write me a poem"]),
         lambda: f"will it rain in {pick(CITIES)} tomorrow",
         lambda: f"how far is {pick(CITIES)} from {pick(CITIES)}",
         lambda: f"what time zone is {pick(CITIES)} in",
