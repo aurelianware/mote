@@ -3,9 +3,10 @@
 A miniature AI: a transformer with about 1.2 million parameters, trained from scratch, that you can
 talk to and look inside. Everything runs in the browser, with no server and no libraries.
 
-> **Status: under construction.** This page describes the target. Each part lands on `main` once it passes its
-> tests, so some of the paths below do not exist yet. There is no trained model in the repository yet, and there
-> are no accuracy figures until there is one to measure.
+> **Status: under construction.** On `main` now: the specification, the Python core and reference model, and the
+> JavaScript engine, each with passing tests. Still to come: the skill curriculum, the trainer, the agent runtime
+> and the web app, so some of what this page describes does not exist yet. There is no trained model yet, and no
+> accuracy figures until there is one to measure.
 
 ## What it is
 
@@ -43,5 +44,5 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install numpy pytest
 PYTHONPATH=py python -m pytest py/tests -q
 
-node --test tests/js/
+node --test tests/js/*.test.mjs
 ```

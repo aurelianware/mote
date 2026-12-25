@@ -30,7 +30,7 @@ runs/                        training outputs
 All commands run from the repository root.
 
 - Python: `. .venv/bin/activate` then `PYTHONPATH=py python -m pytest py/tests -q`
-- JS (Node 22, ES modules, no dependencies): `node --test tests/js/`
+- JS (Node 22, ES modules, no dependencies): `node --test tests/js/*.test.mjs`
 - All JS under `web/` must run unchanged in browsers, Web Workers and Node (no DOM, no Node APIs in `web/engine` and `web/runtime`).
 
 ## 1. Vocabulary
