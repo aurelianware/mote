@@ -48,7 +48,7 @@ node tools/exam.mjs                     # the held-out exam, as the browser runs
   notebook is all it carries from one turn to the next.
 - **The engine.** Inference and training in plain JavaScript with hand-written backpropagation, checked against a
   PyTorch reference down to the gradients.
-- **The curriculum.** Synthetic practice conversations covering 103 skills. For every skill with open-ended inputs
+- **The curriculum.** Synthetic practice conversations covering 104 skills. For every skill with open-ended inputs
   (numbers, words, names) a tenth of the inputs is held out of training, so the exam measures whether Mote learned the
   rule and not just the examples. Fixed phrases such as "hello" have nothing to hold out, and the exam reports them
   separately.

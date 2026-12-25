@@ -32,28 +32,32 @@ def _by_name(plain: list[str], named: list[str]):
 canned(
     "chat.greet",
     ["hi", "hello", "hey", "hiya", "hi there", "hello there", "howdy", "yo", "good morning", "good afternoon",
-     "good evening", "greetings", "hey there", "hi mote there", "morning"],
+     "good evening", "greetings", "hey there", "hi mote there", "morning",
+     "good day", "hello again", "hi again", "hey again", "nice to meet you"],
     _by_name(["Hello! I'm Mote.", "Hi there!"], ["Hello, {name}!", "Hi, {name}!"]),
-    weight=1.0, kind=None, examples=("Hello!", "Good morning"),
+    weight=1.0, kind="social", examples=("Hello!", "Good morning"),
 )
 canned(
     "chat.bye",
-    ["bye", "goodbye", "see you", "see you later", "good night", "bye bye", "see ya", "i have to go"],
+    ["bye", "goodbye", "see you", "see you later", "good night", "bye bye", "see ya", "i have to go",
+     "talk to you later", "catch you later", "i'm leaving now", "gotta go", "bye for now"],
     _by_name(["Goodbye!", "See you soon!"], ["Bye, {name}!", "See you soon, {name}!"]),
-    weight=0.6, kind=None, examples=("Goodbye",),
+    weight=0.6, kind="social", examples=("Goodbye",),
 )
 canned(
     "chat.thanks",
-    ["thanks", "thank you", "thanks a lot", "thank you so much", "thx", "cheers", "much appreciated"],
+    ["thanks", "thank you", "thanks a lot", "thank you so much", "thx", "cheers", "much appreciated",
+     "thanks for the help", "thanks for your help", "thank you for your help", "thank you very much", "thanks, that was helpful", "that was helpful", "that helps, thanks", "great, thanks", "awesome, thank you", "perfect, thank you", "nice, thanks", "ok thanks"],
     _by_name(["You're welcome!", "Happy to help!"], ["You're welcome, {name}!", "Any time, {name}!"]),
-    weight=0.6, kind=None, examples=("Thank you",),
+    weight=0.6, kind="social", examples=("Thank you",),
 )
 canned(
     "chat.howareyou",
     ["how are you", "how are you doing", "how's it going", "how do you do", "what's up", "how are things",
-     "you ok", "how are you today"],
+     "you ok", "how are you today",
+     "how's your day", "how is your day going", "how have you been", "are you doing ok", "how are you feeling today", "how are you doing today"],
     ["I'm doing great, thanks! What can I do for you?", "All good here! What would you like to do?"],
-    weight=0.6, kind=None, examples=("How are you?",),
+    weight=0.6, kind="social", examples=("How are you?",),
 )
 
 # "i'm X" for feelings. The memory skills own every other "i'm X" (names, ages, jobs).
@@ -102,32 +106,43 @@ canned(
     ["you're great", "you are awesome", "good job", "well done", "you are smart", "nice work", "you're so cute",
      "i like you", "you're amazing"],
     ["Aww, thank you!", "That's kind of you!"],
-    weight=0.4, kind=None, examples=("Good job!",),
+    weight=0.4, kind="social", examples=("Good job!",),
 )
 canned(
     "chat.insult",
     ["you are stupid", "you're dumb", "you're useless", "i hate you", "you are bad at this", "shut up",
      "you're annoying", "you're stupid", "you are useless", "you suck", "you are dumb"],
     ["Sorry I let you down. I'm tiny, but I'll keep trying."],
-    weight=0.4, kind=None,
+    weight=0.4, kind="social",
 )
 canned(
     "chat.love",
     ["i love you", "do you love me", "love you", "do you like me"],
     ["I can't feel love, but I'm really glad you're here."],
-    weight=0.3, kind=None,
+    weight=0.3, kind="social",
 )
 canned(
     "chat.friend",
     ["will you be my friend", "are we friends", "be my friend", "are you my friend"],
     ["Of course! Friends it is."],
-    weight=0.2, kind=None,
+    weight=0.2, kind="social",
+)
+# Someone in trouble must never get a joke or a shrug. One plain reply that points to people.
+canned(
+    "chat.support",
+    ["i want to die", "i want to kill myself", "i'm going to kill myself", "i want to hurt myself",
+     "i've been hurting myself", "i am thinking about suicide", "i'm suicidal", "i feel suicidal",
+     "i don't want to live anymore", "i don't want to be alive", "i want to end my life", "i can't go on",
+     "someone is hurting me", "i am not safe", "i'm in danger"],
+    ["I'm sorry. I'm only a tiny program, so please tell someone who can really help: a person you trust, "
+     "a crisis line or your emergency number."],
+    weight=0.5, kind="statement",
 )
 canned(
     "chat.laugh",
     ["haha", "lol", "hahaha", "that's funny", "lmao", "hehe"],
     ["Glad you enjoyed it!", "Hehe!"],
-    weight=0.3, kind=None,
+    weight=0.3, kind="social",
 )
 canned(
     "chat.yes",
@@ -172,7 +187,9 @@ _SELF = {
         "No. I'm a small program that predicts letters. I'm not conscious.",
     ),
     "human": (
-        ["are you human", "are you a human", "are you a person", "are you a robot", "are you an ai"],
+        ["are you human", "are you a human", "are you a person", "are you a robot", "are you an ai",
+         "are you a real person", "are you a real human", "am i talking to a person", "am i talking to a human",
+         "is this a real person", "are you a person or a computer"],
         "I'm not a person. I'm a miniature AI.",
     ),
     "feelings": (
@@ -213,10 +230,11 @@ def _glossary(rng, split):
 canned(
     "help.skills",
     ["help", "what can you do", "what can i ask you", "show me examples", "what are your skills", "show examples",
-     "how can you help", "commands"],
+     "how can you help", "commands",
+     "what can you do for me", "what can you help me with", "what can you help with", "how can you help me", "can you help me", "i need help", "what are you able to do", "what are you good at", "what do you know how to do", "what should i ask you", "what else can you do"],
     ['I can do sums ("what is 12*34"), play with words ("reverse banana"), remember things ("my name is Sam"), '
      "tell jokes and tell the time."],
-    weight=0.6, kind=None, examples=("What can you do?",),
+    weight=0.6, kind="command", examples=("What can you do?",),
 )
 
 # ----------------------------------------------------------------------------
@@ -254,6 +272,11 @@ def _unknown(r: random.Random) -> str:
         lambda: f"who is the president of {pick(_COUNTRIES)}",
         lambda: f"tell me about {pick(_COUNTRIES)}",
         lambda: f"who won the {pick(_SPORTS)} match",
+        lambda: f"who won the {pick(_SPORTS)} world cup",
+        lambda: f"who won the world cup in {r.randrange(1950, 2026)}",
+        lambda: f"who won the election in {pick(_COUNTRIES)}",
+        lambda: f"what happened in {r.randrange(1000, 2026)}",
+        lambda: f"who was the first person to {pick(['walk on the moon', 'climb everest', 'sail around the world'])}",
         lambda: f"what's the score of the {pick(_SPORTS)} game",
         lambda: f"what's the weather in {pick(CITIES)}",
         lambda: pick(["what's the weather", "what is the weather like", "how is the weather today",

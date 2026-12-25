@@ -394,10 +394,12 @@ def _clock_skill(name: str, arg: str, users: list[str], sentence, weight: float,
 
 _clock_skill("tool.time", "time",
              ["what time is it", "what's the time", "what is the time", "do you have the time", "current time",
-              "what time is it now"],
+              "what time is it now", "got the time", "can you tell me the time",
+              "do you know the time", "what time do you have", "tell me the time", "what's the current time"],
              lambda r: f"It's {r}.", 0.8, ("What time is it?",))
 _clock_skill("tool.date", "date",
-             ["what's the date", "what is today's date", "what is the date today", "today's date", "what's the date today"],
+             ["what's the date", "what is today's date", "what is the date today", "today's date", "what's the date today", "tell me today's date",
+              "what's today", "what date is it", "what is the current date"],
              lambda r: f"Today is {r}.", 0.6, ("What's the date?",))
 _clock_skill("tool.weekday", "date",
              ["what day is it", "what day is it today", "which day of the week is it", "what day of the week is it"],

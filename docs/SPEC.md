@@ -429,7 +429,7 @@ def generate(rng, split="train", weights=None) -> Sample
 def encode(sample, tokenizer) -> tuple[list[int], list[int]]     # ids, loss mask (section 3.2)
 def background_mem(rng, split) -> list[tuple[str, str]]          # random unrelated notebook content (often empty)
 def background_calc(rng) -> bool                                 # calculator flag for skills that do not care
-def decorate(rng, text, kind) -> str             # optional address/politeness wrappers; kind in {"question","command","statement"}
+def decorate(rng, text, kind) -> str             # optional address/politeness wrappers; kind in {"question","command","statement","social"}
 def is_heldout(key: str) -> bool                 # zlib.crc32(key) % 10 == 0
 ```
 

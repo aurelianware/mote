@@ -166,11 +166,21 @@ _empty_notebook("mem.list_empty",
 # ----------------------------------------------------------------------------
 
 
-@skill("mem.forget", weight=0.6, examples=("Forget my name",), canned=True)
+# Other ways of naming what to forget.
+_FORGET_ALSO = {
+    "name": ["what my name is", "what i'm called"], "age": ["how old i am"],
+    "city": ["where i live", "where i am from", "where i'm from"], "job": ["what i do for work", "what my job is"],
+    "pet": ["about my pet"], "color": ["what color i like"], "food": ["what i like to eat"],
+    "hobby": ["what i do for fun"],
+}
+
+
+@skill("mem.forget", weight=0.8, examples=("Forget my name",), canned=True)
 def _forget(rng, split):
     key = rng.choice(KEYS)
     frame = rng.choice(["forget my {}", "forget my {}", "delete my {}", "remove my {}"])
-    return Sample("mem.forget", decorate(rng, frame.format(LABELS[key]), "command"),
+    user = frame.format(LABELS[key]) if rng.random() < 0.6 else f"forget {rng.choice(_FORGET_ALSO[key])}"
+    return Sample("mem.forget", decorate(rng, user, "command"),
                   [("note", f"{key}="), ("text", f"OK, I forgot your {LABELS[key]}.")],
                   background_mem(rng, split), background_calc(rng))
 

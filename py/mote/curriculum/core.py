@@ -475,20 +475,25 @@ def background_calc(rng: random.Random) -> bool:
 # Politeness and address wrappers
 # ----------------------------------------------------------------------------
 
-DECORATE_PROBABILITY = 0.3
+DECORATE_PROBABILITY = 0.4
 
-# (prefix, suffix) pairs. The inventory is deliberately small: the model has to learn to
-# look through every wrapper for every skill.
+# (prefix, suffix) pairs: the ways people pad a request. The model has to learn to look
+# through every one of them for every skill.
 _ADDRESS = (("hey mote ", ""), ("hey mote, ", ""), ("mote, ", ""), ("ok mote, ", ""), ("hi mote, ", ""))
+_OPENERS = (("so ", ""), ("ok ", ""), ("um ", ""), ("hey, ", ""))
 WRAPPERS: dict[str, tuple[tuple[str, str], ...]] = {
     # "what is the capital of france", "how many a's in banana"
-    "question": _ADDRESS + (("tell me ", ""), ("can you tell me ", ""), ("do you know ", ""), ("", " mote")),
+    "question": _ADDRESS + _OPENERS
+    + (("tell me ", ""), ("can you tell me ", ""), ("do you know ", ""), ("please tell me ", ""))
+    + (("", " mote"), ("", " please"), ("", " right now"), ("", " for me")),
     # "reverse banana", "tell me a joke", "forget my name"
-    "command": _ADDRESS
+    "command": _ADDRESS + _OPENERS
     + (("please ", ""), ("can you ", ""), ("could you ", ""), ("can you please ", ""), ("could you please ", ""))
-    + (("", " please"), ("", " mote")),
+    + (("", " please"), ("", " mote"), ("", " for me"), ("", " now")),
     # "my name is mark", "i'm tired": no suffixes, a trailing word could be taken for part of the value
-    "statement": _ADDRESS + (("by the way ", ""), ("just so you know, ", "")),
+    "statement": _ADDRESS + (("by the way ", ""), ("just so you know, ", ""), ("so ", ""), ("ok so ", ""), ("well ", "")),
+    # "hello", "thanks", "good job"
+    "social": (("", " mote"), ("hey mote, ", ""), ("mote, ", ""), ("oh ", ""), ("ok ", ""), ("well ", "")),
 }
 
 _WORD = re.compile(r"[a-z]+")
