@@ -101,7 +101,10 @@ export function createChatView({ inspector }) {
     const element = h('article', { class: 'turn', 'aria-label': `Turn ${number}` },
       h('div', { class: 'asked' }, h('p', { class: 'said' }, text), !usesCalculator && h('span', { class: 'flag' }, 'calculator off')),
       slide);
-    return { number, element, slide, body, count, events: [], byIndex: new Map(), done: null, ids: [], session: null };
+    return {
+      number, element, slide, body, count, text, usesCalculator, log: [], events: [], byIndex: new Map(), done: null,
+      ids: [], session: null,
+    };
   }
 
   /** Builds the slide as tokens arrive. */
@@ -126,6 +129,7 @@ export function createChatView({ inspector }) {
     }
 
     return (event) => {
+      turn.log.push(event);                            // kept so the slide can be redrawn
       if (event.type === 'token') {
         turn.byIndex.set(event.index, turn.events.length);
         turn.events.push(event);
@@ -247,6 +251,30 @@ export function createChatView({ inspector }) {
     const turn = turns.find((t) => t.element.contains(character));
     if (turn) inspector.show(turn, Number(character.dataset.index), { open: true });
   });
+
+  // An update to a published page reloads it: keep the conversation and the half-typed message.
+  const hot = globalThis.claude?.hot;
+  hot?.snapshot?.(() => ({
+    draft: input.value,
+    turns: turns.slice(-8).map(({ text, usesCalculator, temperature: heat, ids, log, done }) =>
+      ({ text, usesCalculator, heat, ids, log, done })),
+  }));
+  function restore(state) {
+    for (const saved of state?.turns ?? []) {
+      const turn = createTurn(saved.text, saved.usesCalculator);
+      $('welcome')?.remove();
+      $('turns').append(turn.element);
+      Object.assign(turn, { temperature: saved.heat, ids: saved.ids });
+      saved.log.forEach(renderer(turn));
+      finish(turn, saved.done, 0);
+    }
+    if (state?.draft) {
+      input.value = state.draft;
+      showCount();
+    }
+  }
+  if (hot?.ready) hot.ready(restore);
+  else restore(hot?.data);
 
   return {
     setExamples(data) {

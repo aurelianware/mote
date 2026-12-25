@@ -5,6 +5,7 @@
   "description": "Mote: a miniature AI. A from-scratch transformer with a zero-dependency JS engine.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/js/*.test.mjs"
+    "test": "node --test tests/js/*.test.mjs",
+    "e2e": "node tests/e2e/app.e2e.mjs"
   }
 }

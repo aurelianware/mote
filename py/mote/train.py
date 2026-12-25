@@ -8,8 +8,9 @@ a local socket and all apply the same update, so the copies never drift apart. O
 CPU this beats one multi-threaded process by a wide margin.
 
 The learning rate follows wall-clock time: a short linear warm-up, then a cosine
-decay that ends when ``--minutes`` are up. The curriculum is adaptive: skills with a
-high loss are sampled more often, mastered ones less.
+decay that ends when ``--minutes`` are up. The curriculum is adaptive: every few minutes
+the model answers a small probe set (drawn like training data), and the skills it still
+gets wrong are sampled more often, mastered ones less.
 """
 
 from __future__ import annotations
@@ -58,6 +59,8 @@ def parse_args(argv=None) -> argparse.Namespace:
     p.add_argument("--skills", default="", help="comma-separated skill name prefixes (default: all)")
     p.add_argument("--config", default="", help="model overrides, e.g. d_model=64,n_layer=2")
     p.add_argument("--no-adaptive", action="store_true")
+    p.add_argument("--probe-every-min", type=float, default=3.0, help="how often to re-steer the curriculum")
+    p.add_argument("--probe-per-skill", type=int, default=10)
     p.add_argument("--eval-every-min", type=float, default=10.0)
     p.add_argument("--eval-per-skill", type=int, default=8)
     p.add_argument("--final-eval-per-skill", type=int, default=40)
@@ -85,7 +88,12 @@ def select_skills(prefixes: str) -> list[str]:
 
 
 class Curriculum:
-    """Draws training batches and keeps a running loss per skill to steer the sampling."""
+    """Draws training batches, and steers the sampling towards the skills that still go wrong.
+
+    The signal is the share of probe questions answered exactly right. Average loss is no
+    guide: a long fixed reply has a low loss per character even when the first character,
+    which chooses the reply, is wrong.
+    """
 
     def __init__(self, names: list[str], tokenizer: Tokenizer, rng: random.Random, max_tokens: int, adaptive: bool):
         self.names, self.tokenizer, self.rng = names, tokenizer, rng
@@ -93,7 +101,8 @@ class Curriculum:
         self.index = {name: i for i, name in enumerate(names)}
         self.base = [core.REGISTRY[name].weight for name in names]
         self.weights = list(self.base)
-        self.loss_ema = [math.nan] * len(names)
+        self.loss_ema = [math.nan] * len(names)     # for the record and for diagnosis
+        self.accuracy = [math.nan] * len(names)
         self.queue: list[tuple] = []
 
     def update(self, loss_sum: list[float], count: list[float]) -> None:
@@ -101,11 +110,16 @@ class Curriculum:
             if n > 0:
                 mean = loss_sum[i] / n
                 self.loss_ema[i] = mean if math.isnan(self.loss_ema[i]) else 0.6 * self.loss_ema[i] + 0.4 * mean
-        seen = [x for x in self.loss_ema if not math.isnan(x)]
-        if not self.adaptive or not seen:
+
+    def probe(self, accuracy: dict[str, float]) -> None:
+        """Take in the latest probe results (skill -> share right) and reweigh."""
+        for name, value in accuracy.items():
+            i = self.index[name]
+            old = self.accuracy[i]
+            self.accuracy[i] = value if math.isnan(old) else 0.3 * old + 0.7 * value
+        if not self.adaptive:
             return
-        median = max(statistics.median(seen), 1e-4)
-        raw = [b * (1.0 if math.isnan(e) else min(4.0, max(0.25, e / median))) for b, e in zip(self.base, self.loss_ema)]
+        raw = [b * (1.0 if math.isnan(a) else 0.3 + 3.0 * (1.0 - a)) for b, a in zip(self.base, self.accuracy)]
         total = sum(raw)
         self.weights = [max(w / total, 0.0015) for w in raw]  # no skill is ever forgotten
 
@@ -163,8 +177,8 @@ def schedule(progress: float, step: int) -> float:
     return warmup * cosine
 
 
-def eval_set(names: list[str], per_skill: int, seed: int) -> list[core.Sample]:
-    return [s for name in names for s in itertools.islice(core.stream(name, "eval", seed), per_skill)]
+def eval_set(names: list[str], per_skill: int, seed: int, split: str = "eval") -> list[core.Sample]:
+    return [s for name in names for s in itertools.islice(core.stream(name, split, seed), per_skill)]
 
 
 def shared_eval(model: MoteModel, samples: list[core.Sample], names: list[str], tokenizer: Tokenizer,
@@ -197,9 +211,11 @@ def worker(rank: int, args: argparse.Namespace, port: int) -> None:
     names = select_skills(args.skills)
     config = model_config(args.config)
     model = MoteModel(config, seed=args.seed)
+    history = {"step": 0, "tokens": 0.0, "seconds": 0.0}  # what these weights had before this run
     if args.init:
         state = torch.load(args.init, map_location="cpu", weights_only=False)
         model.load_state_dict(state["ema"] if state.get("best") == "ema" else state["model"])
+        history = {key: state.get(key, 0) for key in history}
     params = list(model.parameters())
     sizes = [p.numel() for p in params]
     n_params, n_skills = sum(sizes), len(names)
@@ -208,20 +224,29 @@ def worker(rank: int, args: argparse.Namespace, port: int) -> None:
     curriculum = Curriculum(names, tokenizer, random.Random(f"{args.seed}/{rank}"),
                             args.batch_tokens // world, not args.no_adaptive)
     quick_eval = eval_set(names, args.eval_per_skill, args.seed + 1)
+    probe_set = eval_set(names, args.probe_per_skill, args.seed + 3, split="train")  # training-split questions only
 
     skill_stats = torch.zeros(2, n_skills, dtype=torch.float64)
     started = time.monotonic()
     step, total_tokens, progress = 0, 0.0, 0.0
     smooth_loss, data_seconds, last_log, last_eval, last_ckpt, last_tokens = None, 0.0, started, started, started, 0.0
+    last_probe = started - args.probe_every_min * 60 + min(30.0, args.probe_every_min * 60)  # the first one comes early
+    elapsed = 0.0
     log = (out / "metrics.jsonl").open("a") if rank == 0 else None
 
     def note(record: dict) -> None:
         log.write(json.dumps(record) + "\n")
         log.flush()
 
+    def record_of(**values) -> dict:
+        """A log line, counting from where the initial weights left off."""
+        return {"t": round(history["seconds"] + elapsed, 1), "step": history["step"] + step,
+                "tokens": int(history["tokens"] + total_tokens), **values}
+
     def save(best: str = "") -> None:
         tmp = out / "ckpt.pt.tmp"
-        torch.save({"model": model.state_dict(), "ema": ema, "step": step, "tokens": total_tokens,
+        torch.save({"model": model.state_dict(), "ema": ema, "step": history["step"] + step,
+                    "tokens": history["tokens"] + total_tokens, "seconds": history["seconds"] + elapsed,
                     "config": config.to_dict(), "skills": names, "loss_ema": curriculum.loss_ema, "best": best}, tmp)
         tmp.replace(out / "ckpt.pt")
 
@@ -251,17 +276,19 @@ def worker(rank: int, args: argparse.Namespace, port: int) -> None:
                 or (args.max_steps > 0 and step + 1 >= args.max_steps)
                 or (args.max_steps == 0 and elapsed >= args.minutes * 60))
             eval_now = rank == 0 and time.monotonic() - last_eval >= args.eval_every_min * 60
+            probe_now = rank == 0 and time.monotonic() - last_probe >= args.probe_every_min * 60
             # One exchange carries everything the workers have to agree on.
             extras = torch.cat([
                 torch.tensor([row_loss.sum(), row_count.sum(), tokens,
-                              elapsed if rank == 0 else 0.0, float(stop), float(eval_now)], dtype=torch.float64),
+                              elapsed if rank == 0 else 0.0, float(stop), float(eval_now), float(probe_now)],
+                             dtype=torch.float64),
                 local.flatten()])
             packed = torch.cat([p.grad.flatten() for p in params])
             if world > 1:
                 dist.all_reduce(packed)
                 dist.all_reduce(extras)
-            loss_sum, count, step_tokens, elapsed, stop, eval_now = extras[:6].tolist()
-            skill_stats += extras[6:].view(2, n_skills)
+            loss_sum, count, step_tokens, elapsed, stop, eval_now, probe_now = extras[:7].tolist()
+            skill_stats += extras[7:].view(2, n_skills)
             packed /= max(count, 1.0)
             for p, grad in zip(params, packed.split(sizes)):
                 p.grad = grad.view_as(p)
@@ -284,19 +311,26 @@ def worker(rank: int, args: argparse.Namespace, port: int) -> None:
         now = time.monotonic()
         if rank == 0 and (now - last_log >= 20 or step == 1 or stop):
             rate = (total_tokens - last_tokens) / max(now - last_log, 1e-9)
-            record = {"t": round(elapsed, 1), "step": step, "tokens": int(total_tokens), "loss": round(smooth_loss, 4),
-                      "lr": round(optimizers[0][0].param_groups[0]["lr"], 6), "tok_per_s": round(rate),
-                      "data_share": round(data_seconds / max(now - started, 1e-9), 3)}
+            record = record_of(loss=round(smooth_loss, 4), lr=round(optimizers[0][0].param_groups[0]["lr"], 6),
+                               tok_per_s=round(rate), data_share=round(data_seconds / max(now - started, 1e-9), 3))
             note(record)
             print(f"{record['t']:7.0f}s step {step:6d} tokens {total_tokens / 1e6:7.2f}M loss {smooth_loss:.4f} "
                   f"lr {record['lr']:.2e} {rate:6.0f} tok/s", flush=True)
             last_log, last_tokens = now, total_tokens
 
+        if probe_now and not stop:
+            result = shared_eval(model, probe_set, names, tokenizer, rank, world)
+            curriculum.probe(result["by_skill"])
+            last_probe = time.monotonic()
+            if rank == 0:
+                perfect = sum(a >= 1.0 for a in result["by_skill"].values())
+                print(f"probe @ step {step}: mean {result['mean']:.3f}, {perfect}/{n_skills} skills all right", flush=True)
+
         if eval_now and not stop:
             raw = shared_eval(model, quick_eval, names, tokenizer, rank, world)
             last_eval = time.monotonic()
             if rank == 0:
-                note({"t": round(elapsed, 1), "step": step, "tokens": int(total_tokens), "eval": raw})
+                note(record_of(eval=raw))
                 print(f"eval @ step {step}: mean {raw['mean']:.3f} " + " ".join(
                     f"{f}={v:.2f}" for f, v in raw["by_family"].items()), flush=True)
         if rank == 0 and time.monotonic() - last_ckpt >= args.ckpt_every_min * 60:
@@ -317,16 +351,17 @@ def worker(rank: int, args: argparse.Namespace, port: int) -> None:
         save(best)
         if best == "ema":
             model.load_state_dict(ema)
-        minutes = (time.monotonic() - started) / 60
-        meta = {"steps": step, "tokens": int(total_tokens), "minutes": round(minutes, 1), "weights": best,
+        elapsed = time.monotonic() - started
+        meta = {"steps": history["step"] + step, "tokens": int(history["tokens"] + total_tokens),
+                "minutes": round((history["seconds"] + elapsed) / 60, 1), "weights": best,
                 "eval_mean": results[best]["mean"], "by_family": results[best]["by_family"],
                 "created": datetime.now(timezone.utc).isoformat(timespec="seconds"), "skills": len(names)}
         save_checkpoint(out / "model.mote", config.to_dict(), tokenizer.tokens,
                         {n: t.detach().numpy() for n, t in model.named_tensors().items()}, meta, "f32")
         summary = {**meta, "eval": results}
         (out / "summary.json").write_text(json.dumps(summary, indent=1))
-        note({"t": round(minutes * 60, 1), "step": step, "tokens": int(total_tokens), "eval": results[best]})
-        print(f"done: {step} steps, {total_tokens / 1e6:.1f}M tokens, raw {results['raw']['mean']:.3f} "
+        note(record_of(eval=results[best]))
+        print(f"done: {meta['steps']} steps, {meta['tokens'] / 1e6:.1f}M tokens, raw {results['raw']['mean']:.3f} "
               f"ema {results['ema']['mean']:.3f}; saved {best} weights", flush=True)
     if world > 1:
         dist.destroy_process_group()
