@@ -3,8 +3,8 @@
 A miniature AI: a transformer with about 1.2 million parameters, trained from scratch, that you can
 talk to and look inside. Everything runs in the browser, with no server and no libraries.
 
-> **Status: a trained model is in `web/model/`.** On the exam it gets 98.6% of 416 never-seen questions and all 416
-> fixed phrases right. Freely worded messages go less well: see [How good is it](#how-good-is-it).
+> The trained model is in `web/model/`. It answers 98.8% of never-seen exam questions exactly, but freely worded
+> messages go less well: see [How good is it](#how-good-is-it).
 
 ## What it can do
 
@@ -21,15 +21,25 @@ tiny transformer in your browser tab while you watch.
 
 ## How good is it
 
+Measured on the shipped model, in the JavaScript engine the page uses:
+
 | Test | Result |
 |---|---|
-| Exam questions built from numbers, words and names never used in training | 410 of 416 (98.6%) |
-| Exam questions that are fixed phrases, such as greetings, seen in training | 416 of 416 |
-| 40 freely worded messages, written before the last round of fixes and read only after it | about 35 of 40 |
+| Exam questions built from numbers, words and names never used in training | 411 of 416 (98.8%) |
+| Exam questions that are fixed phrases, such as greetings, all seen in training | 424 of 424 |
+| [40 freely worded messages](tests/freeform/3-third.txt), set aside before the last round of fixes | 31 of 40 |
 
-The exam reuses the sentence patterns Mote practised, so it shows that Mote learned the rules, not that it
-understands any wording. None of the never-seen exam prompts turned up in a million freshly generated training
-samples. Reword a request unusually and it may refuse, or misread it.
+The exam reuses the sentence patterns Mote practised, so it shows that Mote learned the rules behind them, not that
+it understands any wording. (None of the never-seen exam prompts turned up in a million freshly generated training
+samples.) The free-form messages were written and judged by hand, counting an honest "I don't know" as fine where
+Mote has no such skill. Some of the failures:
+
+- "i've got a cat called Pixel" notes Pixel as **your** name.
+- "i had a great day" gets the reply "A great has 6 legs."
+- "ok bye then" is refused.
+
+The last round of fixes cured the five wordings it targeted and did not move this number. A model this small picks
+up the phrasings it is shown more than it generalises to new ones.
 
 ## What it is not
 
@@ -75,9 +85,13 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install numpy pytest
 
 PYTHONPATH=py python -m mote.train --out runs/mote --minutes 80 --optimizer muon --muon-lr 0.012
+# to carry on from a finished run, for example after changing the curriculum:
+#   python -m mote.train --out runs/more --init runs/mote/ckpt.pt --minutes 20 --optimizer muon --muon-lr 0.005
 PYTHONPATH=py python -m mote.export runs/mote                # writes web/model and web/data
 node tools/exam.mjs --write web/data/results.json
 ```
+
+The shipped model was made this way in stages on four CPU cores, about two hours of training in all.
 
 ## Tests
 
