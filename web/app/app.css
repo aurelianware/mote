@@ -497,6 +497,11 @@ code,output{font:inherit}
   .wordmark{font-size:24px;gap:6px}
   .mark{width:19px;height:19px}
   .nav a{padding:0 8px;font-size:12.5px}
+  .app{grid-template-columns:minmax(0,1fr)}
+  .nav{min-width:0;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .wordmark{flex:none}
+  .theme-btn{flex:none}
   .nav a[aria-current="page"]::after{left:8px;right:8px}
   .theme-btn{width:34px;padding:0;justify-content:center}
   .theme-btn span{display:none}
@@ -633,3 +638,16 @@ code,output{font:inherit}
 .code-problem{margin:10px 0 0;font:600 13px/1.4 var(--font-body);color:var(--ink)}
 .code-problem:empty{display:none}
 .code-canvas{width:100%;height:auto;border:1px solid var(--ink-3);border-radius:3px;background:#f4f1ea}
+
+/* ---------- plans and usage (preview) ---------- */
+.usage{display:grid;gap:10px;margin-top:16px;max-width:640px}
+.meter p{margin:0 0 6px;font:600 14px/1.3 var(--font-body)}
+.meter-bar{height:10px;border:1px solid var(--ink-3);border-radius:3px;overflow:hidden;background:var(--glass)}
+.meter-bar i{display:block;height:100%;background:var(--probe)}
+.plan-grid{display:grid;gap:14px;margin-top:20px;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.plan{display:grid;align-content:start;gap:10px;padding:18px;border:1px solid var(--ink-3);border-radius:3px;background:var(--glass)}
+.plan.is-current{border-color:var(--ink);box-shadow:0 0 0 2px var(--probe)}
+.plan h2{margin:0;font:600 22px/1.1 var(--font-display)}
+.plan-price{margin:0;font:700 15px/1.3 var(--font-body)}
+.plan ul{margin:0;padding-left:18px;font:400 14px/1.5 var(--font-body)}
+.plan-note{max-width:720px;margin-top:20px;font:400 14px/1.5 var(--font-body);color:var(--ink-2)}

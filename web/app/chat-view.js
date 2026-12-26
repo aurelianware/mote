@@ -3,6 +3,7 @@
 
 import { Chat, Memory, MEMORY_KEYS, MEMORY_LABELS, normalize } from '../runtime/index.js';
 import { $, glyph, h, store } from './dom.js';
+import { limitReached, recordMessage } from './plans.js';
 
 const KEPT_SESSIONS = 6;                               // turns whose attention stays in memory for the inspector
 const TOOL_NAMES = { calc: 'Calculator', clock: 'Clock', rand: 'Dice' };
@@ -223,6 +224,12 @@ export function createChatView({ inspector }) {
 
   function ask(text) {
     if (!chat || busy || !normalize(text)) return;
+    const blocked = limitReached();
+    if (blocked) {
+      $('turns').append(h('p', { class: 'stopped' }, blocked));
+      return;
+    }
+    recordMessage();
     busy = true;
     $('send').disabled = true;
     $('welcome')?.remove();
