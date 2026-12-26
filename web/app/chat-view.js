@@ -4,10 +4,6 @@
 import { Chat, Memory, MEMORY_KEYS, MEMORY_LABELS, normalize } from '../runtime/index.js';
 import { $, glyph, h, store } from './dom.js';
 
-const DEFAULT_EXAMPLES = [
-  'my name is Sam', 'what is 4827 * 1956?', 'reverse banana', "how many s's in mississippi?", 'tell me a joke',
-  'what time is it?',
-];
 const KEPT_SESSIONS = 6;                               // turns whose attention stays in memory for the inspector
 const TOOL_NAMES = { calc: 'Calculator', clock: 'Clock', rand: 'Dice' };
 const STOPPED = {
@@ -16,10 +12,19 @@ const STOPPED = {
   max_calls: 'Stopped: too many tool calls.',
 };
 
+/** What someone typed, in the form SPEC section 4 gives for this key. */
+function canonicalValue(key, typed) {
+  const value = typed.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2018\u2019]/g, "'")
+    .replace(/\s+/g, ' ').trim().toLowerCase();
+  return ['name', 'city', 'pet'].includes(key) ? value.replace(/(^| )[a-z]/g, (c) => c.toUpperCase()) : value;
+}
+const isValidEntry = (key, value) =>
+  (key === 'age' ? /^[1-9]\d{0,2}$/.test(value) && Number(value) <= 120 : new Memory().apply(`${key}=${value}`).ok);
+
 export function createChatView({ inspector }) {
   const input = $('message'), transcript = $('transcript'), calculator = $('calculator'), temperature = $('temperature');
   const turns = [];
-  let chat = null, busy = false, examples = DEFAULT_EXAMPLES, pending = null;
+  let chat = null, busy = false;
 
   // ---------- settings ----------
   calculator.checked = store.get('calculator', true);
@@ -64,19 +69,43 @@ export function createChatView({ inspector }) {
   }
   renderNotebook();
 
-  // ---------- examples and composer ----------
-  let shown = 0;
-  function renderChips() {
-    const picks = Array.from({ length: Math.min(5, examples.length) }, (_, i) => examples[(shown + i) % examples.length]);
-    $('chips').replaceChildren(
-      h('span', { class: 'lab' }, 'Try'),
-      ...picks.map((text) => h('button', { type: 'button', class: 'chip', onclick: () => ask(text) }, text)),
-      examples.length > 5 && h('button', {
-        type: 'button', class: 'chip', 'aria-label': 'Show other examples', onclick: () => { shown += 5; renderChips(); },
-      }, 'more…'));
-  }
-  renderChips();
+  // Writing in the notebook by hand. Values take the same form Mote was trained to read.
+  const fields = new Map(MEMORY_KEYS.map((key) => [key, h('input', {
+    type: 'text', id: `note-${key}`, maxlength: 16, inputmode: key === 'age' ? 'numeric' : undefined,
+  })]));
+  $('notebook-fields').append(...MEMORY_KEYS.map((key) =>
+    h('label', { class: 'notebook-field', for: `note-${key}` }, h('span', {}, MEMORY_LABELS[key]), fields.get(key))));
 
+  function openNotebook(open) {
+    $('notebook-form').hidden = !open;
+    $('notebook-open').setAttribute('aria-expanded', String(open));
+    $('notebook-open').textContent = open ? 'Close' : 'Write in it';
+    $('notebook-problem').textContent = '';
+    if (open) for (const [key, field] of fields) field.value = memory.get(key) ?? '';
+  }
+  $('notebook-open').addEventListener('click', () => openNotebook($('notebook-form').hidden));
+  $('notebook-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const problem = $('notebook-problem');
+    if (busy) {
+      problem.textContent = 'Mote is still writing. Try again in a moment.';
+      return;
+    }
+    const values = [...fields].map(([key, field]) => [key, canonicalValue(key, field.value)]);
+    const wrong = values.find(([key, value]) => value !== '' && !isValidEntry(key, value));
+    if (wrong) {
+      problem.textContent = wrong[0] === 'age'
+        ? 'Age must be a whole number from 1 to 120.'
+        : `Mote can't read that ${MEMORY_LABELS[wrong[0]]}. Use only letters, numbers, spaces, ' and -.`;
+      fields.get(wrong[0]).focus();
+      return;
+    }
+    for (const [key, value] of values) memory.apply(`${key}=${value}`);
+    saveMemory();
+    openNotebook(false);
+  });
+
+  // ---------- composer ----------
   const showCount = () => { $('message-count').textContent = input.value.length; };
   input.addEventListener('input', showCount);
   $('composer').addEventListener('submit', (event) => {
@@ -193,10 +222,7 @@ export function createChatView({ inspector }) {
   }
 
   function ask(text) {
-    if (!chat || busy || !normalize(text)) {
-      if (!chat) pending = text;
-      return;
-    }
+    if (!chat || busy || !normalize(text)) return;
     busy = true;
     $('send').disabled = true;
     $('welcome')?.remove();
@@ -277,13 +303,6 @@ export function createChatView({ inspector }) {
   else restore(hot?.data);
 
   return {
-    setExamples(data) {
-      if (data?.families?.length) {
-        const extra = data.families.flatMap((f) => f.examples);
-        examples = [...DEFAULT_EXAMPLES, ...extra.filter((e) => !DEFAULT_EXAMPLES.includes(e))];
-        renderChips();
-      }
-    },
     setModel({ model, tokenizer }) {
       chat = new Chat({ model, tokenizer, memory, seed: (Date.now() >>> 0) || 1 });
       inspector.setModel({ model, tokenizer });
@@ -295,7 +314,6 @@ export function createChatView({ inspector }) {
         status.textContent = `${model.numParams().toLocaleString('en-US')} parameters, loaded and running in this tab. ` +
           'Try a sum, a word game, or tell it your name.';
       }
-      if (pending) ask(pending);
     },
     /** Put a question in the box (from the exam's list of misses). */
     prefill(text, usesCalculator) {

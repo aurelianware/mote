@@ -60,9 +60,8 @@ async function start() {
   const chat = createChatView({ inspector });
   const exam = createExamView({ tryInChat: (testCase) => chat.prefill(testCase.user, testCase.calc) });
 
-  const [examples, evalset, trainlog, results] = await Promise.all(
-    ['data/examples.json', 'data/evalset.json', 'data/trainlog.json', 'data/results.json'].map(optional));
-  chat.setExamples(examples);
+  const [evalset, trainlog, results] = await Promise.all(
+    ['data/evalset.json', 'data/trainlog.json', 'data/results.json'].map(optional));
 
   let loaded;
   try {

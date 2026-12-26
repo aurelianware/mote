@@ -76,6 +76,26 @@ await check('it remembers a name and uses it', async () => {
   assert.match(await ask(page, 'what is my name?'), /Your name is Sam\./);
   assert.equal(await page.locator('#slots .slot.is-filled').count(), 1);
 });
+await check('nothing on the page sends a message by itself', async () => {
+  assert.equal(await page.locator('.chip, #chips').count(), 0);
+});
+await check('you can write in the notebook and Mote remembers it', async () => {
+  await page.click('#notebook-open');
+  await page.fill('#note-age', '500');
+  await page.click('#notebook-form button[type=submit]');
+  assert.match(await page.locator('#notebook-problem').innerText(), /1 to 120/);
+  await page.fill('#note-age', '');
+  await page.fill('#note-pet', 'biscuit');
+  await page.fill('#note-color', 'Green');
+  await shot(page, 'notebook');
+  await page.click('#notebook-form button[type=submit]');
+  assert.ok(!(await page.locator('#notebook-form').isVisible()));
+  assert.match(await ask(page, 'what is my favorite color?'), /Your favorite color is green\./);
+  await page.reload();
+  await idle(page);
+  await page.fill('#temperature', '0');
+  assert.match(await ask(page, "what is my pet's name?"), /Biscuit/);
+});
 await check('it uses the calculator', async () => {
   const reply = await ask(page, 'what is 4827 * 1956?');
   assert.match(reply, /9441612/);
@@ -127,6 +147,13 @@ await check('no errors on the desktop page', async () => assert.deepEqual(deskto
 
 await check('on a phone the inspector rises over the chat', async () => {
   const phone = await open({ ...devices['iPhone 13'] });
+  await phone.page.click('#notebook-open');
+  await noOverflow(phone.page);
+  await phone.page.click('#notebook-form button[type=submit]', { trial: true });
+  assert.ok(await phone.page.locator('#notebook-form').evaluate((f) => f.scrollHeight <= f.clientHeight + 1), 'Save is cut off');
+  await shot(phone.page, 'phone-notebook');
+  await phone.page.click('#notebook-open');
+  await shot(phone.page, 'phone-start');
   await ask(phone.page, 'reverse banana');
   await phone.page.locator('.turn').last().locator('.inspect-turn').click();
   assert.ok(await phone.page.locator('#inspector').isVisible());

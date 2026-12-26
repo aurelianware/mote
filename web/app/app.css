@@ -118,6 +118,18 @@ code,output{font:inherit}
 .slot-x{display:grid;place-items:center;width:26px;padding:0;border:0;border-left:1px solid var(--hair);background:transparent;color:var(--ink-2);border-radius:0 1px 1px 0}
 .slot-x:hover{background:var(--frost);color:var(--ink)}
 .slot-x svg{width:9px;height:9px}
+.notebook{flex-wrap:wrap}
+.slots{flex:0 1 auto}
+.notebook-open{margin-left:auto}
+.notebook-form{flex:1 0 100%;display:grid;justify-items:start;gap:10px;max-height:62vh;overflow-y:auto;padding:4px 2px 6px}
+.notebook-form[hidden]{display:none}
+.notebook-help{font:italic 400 14.5px/1.4 var(--font-display);color:var(--ink-2)}
+.notebook-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;width:100%}
+.notebook-field{display:grid;gap:4px;min-width:0;font:600 12px/1.2 var(--font-body);color:var(--ink-2)}
+.notebook-field span::first-letter{text-transform:uppercase}
+.notebook-field input{width:100%;min-width:0;height:38px;padding:0 10px;border:1px solid var(--ink-3);border-radius:3px;background:var(--glass);color:var(--ink);font:500 16px/1 var(--font-body)}
+.notebook-problem{font:600 13px/1.4 var(--font-body);color:var(--ink)}
+.notebook-problem:empty{display:none}
 .slots-more{display:none;align-items:center;font:500 11px/1 var(--font-body);color:var(--ink-2)}
 
 .transcript{display:flex;flex-direction:column-reverse;min-height:0;overflow-x:hidden;overflow-y:auto}
@@ -196,9 +208,6 @@ code,output{font:inherit}
 .temp-ticks{display:flex;justify-content:space-between;margin:3px 5px 0;font:500 9.5px/1 var(--font-body);color:var(--ink-2)}
 .temp-ticks span{display:flex;justify-content:center;width:0}
 .temp-value{min-width:3ch;font:700 13px/1 var(--font-body)}
-.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.chip{flex:none;padding:7px 11px 8px;border:1px solid var(--ink-3);border-radius:3px;background:var(--glass);font:400 14.5px/1 var(--font-display);color:var(--ink)}
-.chip:hover{border-color:var(--ink)}
 .composer{display:grid;grid-template-columns:minmax(0,1fr) auto auto;border:1px solid var(--ink);border-radius:3px;background:var(--glass)}
 .composer:focus-within{outline:2px solid var(--probe);outline-offset:2px}
 .composer input{min-width:0;height:48px;padding:0 14px;border:0;outline:0;background:transparent;font:400 18px/1 var(--font-display)}
@@ -213,7 +222,6 @@ code,output{font:inherit}
   .slots{gap:5px}
   .slot-k{padding:0 6px;letter-spacing:.05em}
   .dials{gap:8px 20px}
-  .chip:nth-of-type(n+5){display:none}
 }
 
 /* ---------- inspector: the microscope ---------- */
@@ -496,6 +504,7 @@ code,output{font:inherit}
   .notebook-title small{display:none}
   .slot:not(.is-filled){display:none}
   .slots-more{display:flex;margin-left:auto;white-space:nowrap}
+  .notebook-open{margin-left:0}
   .transcript-inner{padding:14px 16px 14px;gap:16px}
   .said{font-size:18px}
   .slide{grid-template-columns:36px minmax(0,1fr)}
@@ -511,11 +520,7 @@ code,output{font:inherit}
   .bench{padding:10px 16px 12px;gap:9px}
   .dials{gap:8px 18px}
   .temp-scale{width:132px}
-  .chips .lab{display:none}
-  .chip:nth-of-type(n+5){display:block}
   .bench>*{max-width:none}
-  .chips{flex-wrap:nowrap;margin:-4px -16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
   .composer input{height:46px;padding:0 4px 0 12px;font-size:17px}
   .count{padding:0 9px 0 4px;font-size:10.5px}
   .send{padding:0 15px}

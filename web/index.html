@@ -39,6 +39,13 @@
           <h2 class="notebook-title" id="notebook-title"><span class="lab">Notebook</span> <small id="notebook-count"></small></h2>
           <ul class="slots" id="slots"></ul>
           <span class="slots-more" id="slots-more"></span>
+          <button type="button" class="btn btn-small notebook-open" id="notebook-open" aria-expanded="false" aria-controls="notebook-form">Write in it</button>
+          <form class="notebook-form" id="notebook-form" autocomplete="off" hidden>
+            <p class="notebook-help">Mote reads this before every reply. It stays in this browser.</p>
+            <div class="notebook-fields" id="notebook-fields"></div>
+            <p class="notebook-problem" id="notebook-problem" role="alert"></p>
+            <button type="submit" class="btn btn-small">Save</button>
+          </form>
         </section>
 
         <div class="transcript" id="transcript" role="log" aria-label="Conversation with Mote" tabindex="0">
@@ -65,7 +72,6 @@
               <output class="temp-value" id="temperature-value" for="temperature">0.5</output>
             </div>
           </div>
-          <div class="chips" id="chips" aria-label="Examples to try"></div>
           <form class="composer" id="composer">
             <label class="vh" for="message">Message to Mote, up to 96 characters</label>
             <input type="text" id="message" maxlength="96" autocomplete="off" placeholder="Ask Mote something" disabled>
