@@ -23,6 +23,7 @@
       <a href="#chat">Chat</a>
       <a href="#exam">Exam</a>
       <a href="#lab">Lab</a>
+      <a href="#code">Code</a>
       <a href="#about">About</a>
     </nav>
     <button type="button" class="theme-btn" id="theme-toggle">
@@ -216,6 +217,29 @@
           </section>
         </div>
         <p class="panel-note">This newborn is not Mote. It runs the same engine and learns the same way, with a small fraction of the parameters and practice.</p>
+      </div>
+    </section>
+
+    <section class="view page" id="view-code" aria-label="Code" hidden>
+      <div class="page-inner">
+        <header class="page-head">
+          <div>
+            <h1>Code</h1>
+            <p class="lead">Write a short animation in JavaScript and watch it play. The code runs only in this browser and is never sent anywhere.</p>
+          </div>
+        </header>
+        <div class="code-layout">
+          <div class="code-pane">
+            <label class="vh" for="code-editor">Animation code</label>
+            <textarea id="code-editor" class="code-editor" spellcheck="false" autocapitalize="off"></textarea>
+            <div class="code-buttons">
+              <button type="button" class="btn" id="code-run">Run</button>
+              <button type="button" class="btn" id="code-pause">Pause</button>
+            </div>
+            <p class="code-problem" id="code-problem" role="alert"></p>
+          </div>
+          <canvas id="code-canvas" class="code-canvas" width="1280" height="720" aria-label="Animation preview"></canvas>
+        </div>
       </div>
     </section>
 

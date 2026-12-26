@@ -3,6 +3,7 @@
 import { base64ToBuffer, Mote, parseCheckpoint, Tokenizer } from '../engine/index.js';
 import { createAboutView } from './about-view.js';
 import { createChatView } from './chat-view.js';
+import { createCodeView } from './code-view.js';
 import { $, fetchJson, store } from './dom.js';
 import { createExamView } from './exam-view.js';
 import { createInspector } from './inspector.js';
@@ -26,7 +27,7 @@ new MutationObserver(syncThemeButton).observe(root, { attributes: true, attribut
 syncThemeButton();
 
 // ---------- views: one per plain #name ----------
-const VIEWS = ['chat', 'exam', 'lab', 'about'];
+const VIEWS = ['chat', 'exam', 'lab', 'code', 'about'];
 function showView() {
   const name = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chat';
   for (const view of VIEWS) $(`view-${view}`).hidden = view !== name;
@@ -56,6 +57,7 @@ async function optional(path) {
 
 async function start() {
   const lab = createLabView();
+  createCodeView();
   const inspector = createInspector();
   const chat = createChatView({ inspector });
   const exam = createExamView({ tryInChat: (testCase) => chat.prefill(testCase.user, testCase.calc) });
