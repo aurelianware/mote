@@ -104,7 +104,7 @@ code,output{font:inherit}
 
 /* ---------- chat: the slide tray ---------- */
 .view-chat{display:grid;grid-template-columns:minmax(0,1fr) minmax(560px,49%)}
-.tray{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;min-height:0;container:tray/inline-size}
+.tray{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;min-width:0;min-height:0;container:tray/inline-size}
 .transcript{background-image:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--graticule) 70%,transparent) 1px,transparent 1.5px);background-size:24px 24px;background-attachment:local}
 .notebook{display:flex;align-items:center;gap:8px 14px;min-height:48px;padding:9px 24px;border-bottom:1px solid var(--hair)}
 .notebook-title{display:flex;align-items:baseline;gap:8px;white-space:nowrap}
@@ -651,3 +651,9 @@ code,output{font:inherit}
 .plan-price{margin:0;font:700 15px/1.3 var(--font-body)}
 .plan ul{margin:0;padding-left:18px;font:400 14px/1.5 var(--font-body)}
 .plan-note{max-width:720px;margin-top:20px;font:400 14px/1.5 var(--font-body);color:var(--ink-2)}
+
+/* ---------- saved chats ---------- */
+.chat-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 24px;border-bottom:1px solid var(--hair)}
+.chat-pick{height:34px;max-width:260px;min-width:0;padding:0 8px;border:1px solid var(--ink-3);border-radius:3px;background:var(--glass);color:var(--ink);font:500 14px/1 var(--font-body)}
+.new-chat-note{font:italic 400 17px/1.4 var(--font-display);color:var(--ink-2)}
+@media (max-width:699px){.chat-bar{padding:8px 16px}}

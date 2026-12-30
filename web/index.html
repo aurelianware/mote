@@ -37,6 +37,12 @@
 
     <section class="view view-chat" id="view-chat" aria-label="Chat">
       <div class="tray">
+        <div class="chat-bar">
+          <label class="lab" for="chat-pick">Chat</label>
+          <select id="chat-pick" class="chat-pick"></select>
+          <button type="button" class="btn btn-small" id="chat-new">New chat</button>
+          <button type="button" class="btn btn-small" id="chat-delete">Delete chat</button>
+        </div>
         <section class="notebook" aria-labelledby="notebook-title">
           <h2 class="notebook-title" id="notebook-title"><span class="lab">Notebook</span> <small id="notebook-count"></small></h2>
           <ul class="slots" id="slots"></ul>

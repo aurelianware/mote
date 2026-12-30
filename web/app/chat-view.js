@@ -26,6 +26,7 @@ export function createChatView({ inspector }) {
   const input = $('message'), transcript = $('transcript'), calculator = $('calculator'), temperature = $('temperature');
   const turns = [];
   let chat = null, busy = false;
+  let conversations = [], activeId = null, armed = false;
 
   // ---------- settings ----------
   calculator.checked = store.get('calculator', true);
@@ -122,8 +123,7 @@ export function createChatView({ inspector }) {
   // ---------- one turn ----------
   const atBottom = () => transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 60;
 
-  function createTurn(text, usesCalculator) {
-    const number = turns.length + 1;
+  function createTurn(text, usesCalculator, number = document.querySelectorAll('#turns .turn').length + 1) {
     const body = h('div', { class: 'slide-body' });
     const count = h('span');
     const slide = h('div', { class: 'slide' },
@@ -217,6 +217,7 @@ export function createChatView({ inspector }) {
     turns.push(turn);
     if (turns.length > KEPT_SESSIONS) turns[turns.length - 1 - KEPT_SESSIONS].session = null;
     saveMemory();
+    recordTurn(turn, done);
     inspector.show(turn, interesting(turn), { open: false });
     busy = false;
     $('send').disabled = false;
@@ -233,6 +234,7 @@ export function createChatView({ inspector }) {
     busy = true;
     $('send').disabled = true;
     $('welcome')?.remove();
+    $('turns').querySelector('.new-chat-note')?.remove();
     const usesCalculator = calculator.checked, heat = Number(temperature.value);
     const turn = createTurn(text, usesCalculator);
     turn.temperature = heat;
@@ -277,6 +279,93 @@ export function createChatView({ inspector }) {
     setTimeout(tick, 0);
   }
 
+  // ---------- saved chats: each has its own messages; the notebook is shared ----------
+  function activeConversation() {
+    return conversations.find((c) => c.id === activeId) ?? conversations[0];
+  }
+
+  function saveConversations() {
+    store.set('conversations', conversations);
+    store.set('activeChat', activeId);
+  }
+
+  function renderPicker() {
+    const select = $('chat-pick');
+    select.replaceChildren(...conversations.map((c) => h('option', { value: c.id }, c.title || 'New chat')));
+    select.value = activeId;
+    $('chat-delete').textContent = armed ? 'Tap again to delete' : 'Delete chat';
+  }
+
+  /** A saved reply, shown as plain text (its inspector data is not saved). */
+  function replay(record, number) {
+    const turn = createTurn(record.text, record.usesCalculator, number);
+    turn.body.append(h('p', { class: 'cells answer' }, record.answer));
+    if (record.stopped) turn.body.append(h('p', { class: 'stopped' }, record.stopped));
+    turn.count.replaceChildren(String(record.tokens), h('br'), 'tokens');
+    return turn.element;
+  }
+
+  function showConversation(id) {
+    activeId = id;
+    turns.length = 0;
+    const conversation = activeConversation();
+    saveConversations();
+    renderPicker();
+    if (conversation.turns.length) {
+      $('turns').replaceChildren(...conversation.turns.map((record, i) => replay(record, i + 1)));
+    } else {
+      $('turns').replaceChildren(h('p', { class: 'new-chat-note' }, 'A new chat. Say something small to a small mind.'));
+    }
+    transcript.scrollTop = transcript.scrollHeight;
+  }
+
+  function recordTurn(turn, done) {
+    const conversation = activeConversation();
+    conversation.turns.push({
+      text: turn.text, usesCalculator: turn.usesCalculator, answer: done.answer, tokens: done.tokens,
+      stopped: STOPPED[done.reason] ?? '',
+    });
+    if (conversation.title === 'New chat' || !conversation.title) conversation.title = turn.text.slice(0, 32);
+    saveConversations();
+    renderPicker();
+  }
+
+  function newConversation() {
+    if (busy) return;
+    const id = `c${Date.now().toString(36)}`;
+    conversations.push({ id, title: 'New chat', turns: [] });
+    showConversation(id);
+  }
+
+  // Deleting takes two taps, so one wrong tap does not remove a chat.
+  function deleteConversation() {
+    if (busy) return;
+    if (!armed) {
+      armed = true;
+      renderPicker();
+      setTimeout(() => { armed = false; renderPicker(); }, 4000);
+      return;
+    }
+    armed = false;
+    conversations = conversations.filter((c) => c.id !== activeId);
+    if (!conversations.length) conversations.push({ id: `c${Date.now().toString(36)}`, title: 'New chat', turns: [] });
+    showConversation(conversations[0].id);
+  }
+
+  $('chat-pick').addEventListener('change', (event) => {
+    if (busy) renderPicker();
+    else showConversation(event.target.value);
+  });
+  $('chat-new').addEventListener('click', newConversation);
+  $('chat-delete').addEventListener('click', deleteConversation);
+
+  conversations = store.get('conversations', null) ?? [];
+  if (!conversations.length) conversations = [{ id: 'c1', title: 'New chat', turns: [] }];
+  activeId = conversations.some((c) => c.id === store.get('activeChat', null)) ? store.get('activeChat', null) : conversations[0].id;
+  saveConversations();
+  renderPicker();
+  if (activeConversation().turns.length) showConversation(activeId);
+
   // Clicking any character Mote wrote puts it under the lens.
   transcript.addEventListener('click', (event) => {
     const character = event.target.closest('.ch');
@@ -285,29 +374,6 @@ export function createChatView({ inspector }) {
     if (turn) inspector.show(turn, Number(character.dataset.index), { open: true });
   });
 
-  // An update to a published page reloads it: keep the conversation and the half-typed message.
-  const hot = globalThis.claude?.hot;
-  hot?.snapshot?.(() => ({
-    draft: input.value,
-    turns: turns.slice(-8).map(({ text, usesCalculator, temperature: heat, ids, log, done }) =>
-      ({ text, usesCalculator, heat, ids, log, done })),
-  }));
-  function restore(state) {
-    for (const saved of state?.turns ?? []) {
-      const turn = createTurn(saved.text, saved.usesCalculator);
-      $('welcome')?.remove();
-      $('turns').append(turn.element);
-      Object.assign(turn, { temperature: saved.heat, ids: saved.ids });
-      saved.log.forEach(renderer(turn));
-      finish(turn, saved.done, 0);
-    }
-    if (state?.draft) {
-      input.value = state.draft;
-      showCount();
-    }
-  }
-  if (hot?.ready) hot.ready(restore);
-  else restore(hot?.data);
 
   return {
     setModel({ model, tokenizer }) {
