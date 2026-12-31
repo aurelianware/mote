@@ -9,6 +9,16 @@ export const PLANS = [
   { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Adds Mote Big, the largest model' },
 ];
 
+// How much of an average message each effort uses. There is no effort menu yet: it comes with models
+// that have learned to think longer, once tests show that higher effort answers better.
+export const EFFORTS = [
+  { id: 'low', name: 'Low', cost: 0.7 },
+  { id: 'medium', name: 'Medium', cost: 1 },
+  { id: 'high', name: 'High', cost: 1.5 },
+  { id: 'extra', name: 'Extra high', cost: 2.2 },
+  { id: 'max', name: 'Maximum', cost: 3 },
+];
+
 const WINDOW_MS = 5 * 3600e3, WEEK_MS = 7 * 24 * 3600e3;
 const fmt = (n) => n.toLocaleString('en-US');
 
@@ -16,25 +26,30 @@ export function currentPlan() {
   return PLANS.find((p) => p.id === store.get('plan', 'free')) ?? PLANS[0];
 }
 
-/** Messages sent in the last 5 hours and the last 7 days. */
-export function usage(now = Date.now()) {
-  const times = store.get('sent', []).filter((t) => now - t < WEEK_MS);
-  return { window: times.filter((t) => now - t < WINDOW_MS).length, week: times.length };
+/** What was sent in the last 7 days, as [time, cost]. Older entries are plain times: one whole message. */
+function sentThisWeek(now) {
+  return store.get('sent', []).map((e) => (Array.isArray(e) ? e : [e, 1])).filter(([time]) => now - time < WEEK_MS);
 }
 
-export function recordMessage() {
+/** Messages' worth of usage in the last 5 hours and the last 7 days, to one decimal. */
+export function usage(now = Date.now()) {
+  const sent = sentThisWeek(now);
+  const total = (entries) => Math.round(10 * entries.reduce((sum, [, cost]) => sum + cost, 0)) / 10;
+  return { window: total(sent.filter(([time]) => now - time < WINDOW_MS)), week: total(sent) };
+}
+
+export function recordMessage(cost = 1) {
   const now = Date.now();
-  const times = store.get('sent', []).filter((t) => now - t < WEEK_MS);
-  times.push(now);
-  store.set('sent', times);
+  store.set('sent', [...sentThisWeek(now), [now, cost]]);
 }
 
 /** A sentence saying why the next message can't be sent, or '' when it can. */
-export function limitReached() {
+export function limitReached(cost = 1) {
   const plan = currentPlan(), used = usage();
   if (used.window >= plan.window) return `You have used your ${fmt(plan.window)} messages for the last 5 hours. Try again later.`;
   if (used.week >= plan.week) return `You have used your ${fmt(plan.week)} messages for this week.`;
-  return '';
+  const left = Math.round(10 * Math.min(plan.window - used.window, plan.week - used.week)) / 10;
+  return cost > left ? `This effort uses ${cost} messages and you have ${left} left. Pick a lower effort.` : '';
 }
 
 export function createPlansView({ onChange }) {
