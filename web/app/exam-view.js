@@ -4,7 +4,7 @@ import { runCase } from '../runtime/index.js';
 import { $, h } from './dom.js';
 
 const FAMILIES = {
-  chat: 'Small talk', self: 'About itself', help: 'Help', facts: 'Facts', fun: 'Jokes and stories',
+  chat: 'Small talk', self: 'About itself', help: 'Help', facts: 'Facts', meaning: 'What words mean', fun: 'Jokes and stories',
   calc: 'Calculator sums', mental: 'Sums in its head', word: 'Word problems', str: 'Letters and words',
   num: 'Numbers', mem: 'Notebook', tool: 'Clock and dice', fallback: 'Knowing its limits',
 };

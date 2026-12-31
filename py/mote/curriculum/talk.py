@@ -237,7 +237,7 @@ canned(
     ["help", "what can you do", "what can i ask you", "show me examples", "what are your skills", "show examples",
      "how can you help", "commands",
      "what can you do for me", "what can you help me with", "what can you help with", "how can you help me", "can you help me", "i need help", "what are you able to do", "what are you good at", "what do you know how to do", "what should i ask you", "what else can you do"],
-    ['I can do sums ("what is 12*34"), play with words ("reverse banana"), remember things ("my name is Sam"), '
+    ['I can do sums ("what is 12*34"), explain words ("what does brave mean"), play with words ("reverse banana"), remember things ("my name is Sam"), '
      "tell jokes and tell the time."],
     weight=0.6, kind="command", examples=("What can you do?",),
 )
@@ -326,12 +326,8 @@ def _unknown(r: random.Random) -> str:
         lambda: f"send a message to {pick(NAMES)}",
         lambda: f"who is {pick(NAMES)}",
         lambda: f"translate {_word(r)} to {pick(_LANGS)}",
-        lambda: f"what does {_word(r)} mean",
-        lambda: f"what is the meaning of {_word(r)}",
-        lambda: f"define {_word(r)} for me",
         lambda: f"use {_word(r)} in a sentence",
         lambda: f"what rhymes with {_word(r)}",
-        lambda: f"find me a synonym for {_word(r)}",
         lambda: f"write code to print {_word(r)} in {pick(_CODE)}",
         lambda: f"can you code in {pick(_CODE)}",
         lambda: f"what is the stock price of {pick(_COMPANIES)}",

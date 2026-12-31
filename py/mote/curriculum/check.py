@@ -178,8 +178,13 @@ def _is_clock_date(text: str) -> bool:
 def check_result(call: str, result: str, calc_on: bool) -> str | None:
     """Is ``result`` what the runtime could inject after ``call``? Returns a problem or None."""
     name, colon, arg = call.partition(":")
-    if not colon or name not in ("calc", "clock", "rand"):
-        return f"call {call!r} is not calc:..., clock:... or rand:..."
+    if not colon or name not in ("calc", "clock", "rand", "sort"):
+        return f"call {call!r} is not calc:..., clock:..., rand:... or sort:..."
+    if name == "sort":
+        expected = tools.sort(arg)
+        if expected == tools.ERROR_TOOL:
+            return f"malformed call {call!r}"
+        return None if result == expected else f"result of {call!r} must be {expected!r}, not {result!r}"
     if name == "calc":
         if not calc_on:
             return f"call {call!r} while the calculator is off"

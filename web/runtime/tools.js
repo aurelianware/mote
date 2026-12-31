@@ -1,5 +1,5 @@
-// Mote's tools (SPEC 5), the twin of py/mote/tools.py: an exact calculator, a clock and a
-// random number source. The calculator works on BigInt fractions, so 0.1+0.2 is 0.3 and
+// Mote's tools (SPEC 5), the twin of py/mote/tools.py: an exact calculator, a clock, a
+// random number source and a sorter. The calculator works on BigInt fractions, so 0.1+0.2 is 0.3 and
 // nothing is ever passed to eval.
 
 const ERROR_TOOL = 'error:tool';
@@ -157,6 +157,14 @@ export function rand(arg, u) {
   return ERROR_TOOL;
 }
 
+/** sort("up 42,7,19") -> "7, 19, 42"; "down" puts the largest first. */
+export function sort(arg) {
+  const match = /^(up|down) ([0-9]{1,12}(?:,[0-9]{1,12})*)$/.exec(arg);
+  if (!match) return ERROR_TOOL;
+  const sign = match[1] === 'down' ? -1 : 1;
+  return match[2].split(',').map(Number).sort((a, b) => sign * (a - b)).join(', ');
+}
+
 /** Run "name:arg". Every failure is a short "error:..." string the model has learned to explain. */
 export function runTool(callText, { now = new Date(), u = Math.random(), calculator = true } = {}) {
   const colon = callText.indexOf(':');
@@ -165,5 +173,6 @@ export function runTool(callText, { now = new Date(), u = Math.random(), calcula
   if (name === 'calc') return calculator ? calc(arg) : ERROR_OFF;
   if (name === 'clock') return clock(arg, now);
   if (name === 'rand') return rand(arg, u);
+  if (name === 'sort') return sort(arg);
   return ERROR_TOOL;
 }

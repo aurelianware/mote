@@ -6,7 +6,7 @@ import { $, glyph, h, store } from './dom.js';
 import { limitReached, recordMessage } from './plans.js';
 
 const KEPT_SESSIONS = 6;                               // turns whose attention stays in memory for the inspector
-const TOOL_NAMES = { calc: 'Calculator', clock: 'Clock', rand: 'Dice' };
+const TOOL_NAMES = { calc: 'Calculator', clock: 'Clock', rand: 'Dice', sort: 'Sorter' };
 const STOPPED = {
   max_tokens: 'Stopped: the reply grew too long.',
   context: 'Stopped: out of room to read.',

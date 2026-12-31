@@ -61,7 +61,7 @@ __all__ = [
     "stream",
 ]
 
-FAMILY_MODULES = ("talk", "knowledge", "arith", "symbols", "memory_skills")
+FAMILY_MODULES = ("talk", "knowledge", "meaning", "arith", "symbols", "memory_skills")
 
 
 def _selected_families() -> tuple[str, ...]:

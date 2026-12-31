@@ -9,6 +9,7 @@ import random
 
 from .core import Sample, background_calc, background_mem, decorate, draw, rand_word, skill
 from .kit import say
+from ..tools import run_tool
 
 # ----------------------------------------------------------------------------
 # str.*
@@ -150,10 +151,17 @@ def _compare(rng, split):
 
 
 def _numbers(r: random.Random) -> tuple[int, ...]:
-    values = [_number(r, 3) for _ in range(r.randint(2, 6))]
+    digits = r.choice([2, 3, 3, 4])
+    values = [_number(r, digits) for _ in range(r.randint(2, 8))]
     if r.random() < 0.15 and len(values) > 2:
         values[0] = values[-1]  # a duplicate
     return tuple(values)
+
+
+def _sorted(values, descending: bool) -> list:
+    """The call that sorts them, and its result."""
+    call = f"sort:{'down' if descending else 'up'} {','.join(map(str, values))}"
+    return [("call", call), ("result", run_tool(call))]
 
 
 def typed_list(r: random.Random, values) -> str:
@@ -176,10 +184,12 @@ def _sort(rng, split):
         ("sort {}", False), ("sort {}", False), ("sort these numbers: {}", False),
         ("sort {} from smallest to largest", False), ("order {}", False), ("put {} in order", False),
         ("sort {} from largest to smallest", True), ("sort {} in descending order", True),
-        ("sort {} high to low", True),
+        ("sort {} high to low", True), ("sort {} from biggest to smallest", True), ("sort {} low to high", False),
+        ("put {} in order from biggest to smallest", True), ("put {} in order from smallest to biggest", False),
+        ("put these numbers in order: {}", False), ("order {} from largest to smallest", True),
     ])
     return Sample("num.sort", decorate(rng, frame.format(typed_list(rng, values)), "command"),
-                  say(_listing(sorted(values, reverse=descending))), background_mem(rng, split), background_calc(rng))
+                  _sorted(values, descending) + say(_listing(sorted(values, reverse=descending))), background_mem(rng, split), background_calc(rng))
 
 
 @skill("num.minmax", weight=1.2, examples=("Largest of 12, 80, 33",))
@@ -192,7 +202,7 @@ def _minmax(rng, split):
     ])
     word = "largest" if choose is max else "smallest"
     return Sample("num.minmax", decorate(rng, frame.format(typed_list(rng, values)), "question"),
-                  say(f"The {word} is {choose(values)}."), background_mem(rng, split), background_calc(rng))
+                  _sorted(values, choose is max) + say(f"The {word} is {choose(values)}."), background_mem(rng, split), background_calc(rng))
 
 
 @skill("num.parity", weight=0.8, examples=("Is 4827 even or odd?",))

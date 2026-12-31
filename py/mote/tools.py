@@ -1,4 +1,4 @@
-"""Mote's tools: an exact calculator, a clock and a random number source (SPEC section 5).
+"""Mote's tools: an exact calculator, a clock, a random number source and a sorter (SPEC section 5).
 
 The model asks for a tool by writing ``<call>name:arg</call>``; the runtime runs
 the tool and injects ``<result>...</result>``. Every tool takes a string and
@@ -238,6 +238,25 @@ def rand(arg: str, u: float) -> str:
 
 
 # ----------------------------------------------------------------------------
+# sort
+# ----------------------------------------------------------------------------
+
+_SORT = re.compile(r"(up|down) ([0-9]{1,12}(?:,[0-9]{1,12})*)")
+
+
+def sort(arg: str) -> str:
+    """``sort("up 42,7,19")`` -> ``"7, 19, 42"``; ``down`` puts the largest first.
+
+    Whole numbers of at most 12 ASCII digits, separated by commas. Leading zeros are dropped.
+    Any other argument gives ``error:tool``.
+    """
+    match = _SORT.fullmatch(arg)
+    if not match:
+        return ERROR_TOOL
+    return ", ".join(map(str, sorted(map(int, match[2].split(",")), reverse=match[1] == "down")))
+
+
+# ----------------------------------------------------------------------------
 # dispatch
 # ----------------------------------------------------------------------------
 
@@ -260,4 +279,6 @@ def run_tool(call_text: str, now: datetime | None = None, u: float | None = None
         return clock(arg, datetime.now() if now is None else now)
     if name == "rand":
         return rand(arg, random.random() if u is None else u)
+    if name == "sort":
+        return sort(arg)
     return ERROR_TOOL
