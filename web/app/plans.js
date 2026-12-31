@@ -3,10 +3,10 @@
 import { $, h, store } from './dom.js';
 
 export const PLANS = [
-  { id: 'free', name: 'Free', price: 'Free', window: 10, week: 150, extra: 'Extra usage not included' },
-  { id: 'pro', name: 'Pro', price: '$17 a month', window: 50, week: 750, extra: 'Code tab and better quality' },
-  { id: 'max', name: 'Max', price: '$100 a month', window: 250, week: 3750, extra: 'Extra usage when you need more' },
-  { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Deeper thinking, highest quality, special features' },
+  { id: 'free', name: 'Free', price: 'Free', window: 10, week: 150, extra: 'Mote Mini, the smallest model' },
+  { id: 'pro', name: 'Pro', price: '$17 a month', window: 50, week: 750, extra: 'Adds Mote, the standard model' },
+  { id: 'max', name: 'Max', price: '$100 a month', window: 250, week: 3750, extra: 'Mini and Mote, with much more usage' },
+  { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Adds Mote Big, the largest model' },
 ];
 
 const WINDOW_MS = 5 * 3600e3, WEEK_MS = 7 * 24 * 3600e3;
@@ -37,7 +37,7 @@ export function limitReached() {
   return '';
 }
 
-export function createPlansView() {
+export function createPlansView({ onChange }) {
   const grid = $('plan-grid'), meters = $('usage-meters');
 
   function meter(name, used, max) {
@@ -59,7 +59,7 @@ export function createPlansView() {
         h('li', {}, p.extra)),
       h('button', {
         type: 'button', class: 'btn',
-        onclick: () => { store.set('plan', p.id); render(); },
+        onclick: () => { store.set('plan', p.id); render(); onChange(); },
       }, p.id === plan.id ? 'Current preview plan' : 'Try this plan'))));
   }
 

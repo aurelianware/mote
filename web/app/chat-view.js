@@ -25,7 +25,7 @@ const isValidEntry = (key, value) =>
 export function createChatView({ inspector }) {
   const input = $('message'), transcript = $('transcript'), calculator = $('calculator'), temperature = $('temperature');
   const turns = [];
-  let chat = null, busy = false;
+  let chat = null, loaded = null, busy = false, paused = true;
   let conversations = [], activeId = null, armed = false;
 
   // ---------- settings ----------
@@ -112,7 +112,7 @@ export function createChatView({ inspector }) {
   input.addEventListener('input', showCount);
   $('composer').addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!busy && normalize(input.value)) {
+    if (!busy && !paused && normalize(input.value)) {
       const text = input.value;
       input.value = '';
       showCount();
@@ -187,6 +187,12 @@ export function createChatView({ inspector }) {
     };
   }
 
+  /** Inspect a turn with the model that wrote it, which may not be the one picked now. */
+  function look(turn, index, options) {
+    inspector.setModel(turn.loaded);
+    inspector.show(turn, index, options);
+  }
+
   function select(turn, index) {
     for (const node of transcript.querySelectorAll('.is-selected')) node.classList.remove('is-selected');
     for (const node of transcript.querySelectorAll('.is-under-lens')) node.classList.remove('is-under-lens');
@@ -208,7 +214,7 @@ export function createChatView({ inspector }) {
     if (STOPPED[done.reason]) turn.body.append(h('p', { class: 'stopped' }, STOPPED[done.reason]));
     turn.body.append(h('button', {
       type: 'button', class: 'linkish inspect-turn',
-      onclick: () => inspector.show(turn, interesting(turn), { open: true }),
+      onclick: () => look(turn, interesting(turn), { open: true }),
     }, 'Look inside'));
     if (seconds > 0.005) {
       $('bar-speed').hidden = false;
@@ -218,13 +224,13 @@ export function createChatView({ inspector }) {
     if (turns.length > KEPT_SESSIONS) turns[turns.length - 1 - KEPT_SESSIONS].session = null;
     saveMemory();
     recordTurn(turn, done);
-    inspector.show(turn, interesting(turn), { open: false });
+    look(turn, interesting(turn), { open: false });
     busy = false;
-    $('send').disabled = false;
+    $('send').disabled = paused;
   }
 
   function ask(text) {
-    if (!chat || busy || !normalize(text)) return;
+    if (!chat || busy || paused || !normalize(text)) return;
     const blocked = limitReached();
     if (blocked) {
       $('turns').append(h('p', { class: 'stopped' }, blocked));
@@ -238,6 +244,7 @@ export function createChatView({ inspector }) {
     const usesCalculator = calculator.checked, heat = Number(temperature.value);
     const turn = createTurn(text, usesCalculator);
     turn.temperature = heat;
+    turn.loaded = loaded;
     $('turns').append(turn.element);
     transcript.scrollTop = transcript.scrollHeight;
 
@@ -270,7 +277,7 @@ export function createChatView({ inspector }) {
       } catch (error) {
         turn.body.append(h('p', { class: 'stopped' }, `Something broke: ${error.message}`));
         busy = false;
-        $('send').disabled = false;
+        $('send').disabled = paused;
         return;
       }
       if (follow) transcript.scrollTop = transcript.scrollHeight;
@@ -371,16 +378,26 @@ export function createChatView({ inspector }) {
     const character = event.target.closest('.ch');
     if (!character) return;
     const turn = turns.find((t) => t.element.contains(character));
-    if (turn) inspector.show(turn, Number(character.dataset.index), { open: true });
+    if (turn) look(turn, Number(character.dataset.index), { open: true });
   });
 
 
   return {
+    isBusy: () => busy,
+    /** No sending while another model loads. */
+    pause() {
+      paused = true;
+      $('send').disabled = true;
+    },
+    resume() {
+      paused = false;
+      $('send').disabled = busy;
+    },
     setModel({ model, tokenizer }) {
+      loaded = { model, tokenizer };
       chat = new Chat({ model, tokenizer, memory, seed: (Date.now() >>> 0) || 1 });
-      inspector.setModel({ model, tokenizer });
       input.disabled = false;
-      $('send').disabled = false;
+      this.resume();
       $('load-bar')?.remove();
       const status = $('load-status');
       if (status) {

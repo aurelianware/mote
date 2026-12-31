@@ -22,8 +22,8 @@ export function createAboutView({ model, bytes }, trainlog, results) {
   $('label-fields').replaceChildren(...fields.map(([label, value]) =>
     h('div', {}, h('dt', { class: 'lab' }, label), h('dd', {}, value))));
 
+  $('school').hidden = !trainlog?.losses?.length;
   if (!trainlog?.losses?.length) return;
-  $('school').hidden = false;
   $('school-note').textContent = `From random numbers to this in ${Math.round(meta.minutes)} minutes on a four-core computer, ` +
     `${meta.steps.toLocaleString('en-US')} steps.` +
     (results ? ` Measured afterwards in JavaScript: ${results.heldout.right} of ${results.heldout.total} unseen questions right.` : '');

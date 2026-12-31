@@ -68,7 +68,45 @@ async function check(name, body) {
 
 const desktop = await open({ viewport: { width: 1440, height: 900 } });
 const { page } = desktop;
+const modelReady = (page, params) => page.waitForFunction((n) =>
+  !document.getElementById('send').disabled && document.getElementById('bar-params').textContent === n, params, { timeout: 60000 });
+const pickPlan = async (page, name) => {
+  await page.click('a[href="#plans"]');
+  await page.locator('.plan', { has: page.locator('h2', { hasText: new RegExp(`^${name}$`) }) }).locator('button').click();
+  await page.click('a[href="#chat"]');
+};
 await page.evaluate(() => localStorage.clear());
+await page.reload();
+await idle(page);
+
+await check('Free runs Mote Mini and the bigger models are locked', async () => {
+  await modelReady(page, '208,512');
+  const options = await page.$$eval('#model-pick option', (all) => all.map((o) => [o.textContent, o.disabled]));
+  assert.deepEqual(options, [['Mote Mini', false], ['Mote (needs Pro)', true], ['Mote Big (needs Ultra)', true]]);
+  assert.match(await ask(page, 'how big are you'), /209 thousand/);
+});
+
+await check('Ultra can pick Mote Big, and older replies can still be inspected', async () => {
+  await pickPlan(page, 'Ultra');
+  await modelReady(page, '1,220,352');
+  await page.selectOption('#model-pick', 'big');
+  await modelReady(page, '4,849,152');
+  assert.match(await ask(page, 'how big are you'), /4\.8 million/);
+  await page.locator('.turn').first().locator('.inspect-turn').click();
+  assert.equal(await page.locator('#layers li').count(), 4, 'Mini has 4 layers');
+});
+
+await check('going down a plan takes the bigger model away', async () => {
+  await pickPlan(page, 'Pro');
+  await modelReady(page, '1,220,352');
+  assert.equal(await page.locator('#model-pick').inputValue(), 'mote');
+  await page.reload();
+  await modelReady(page, '1,220,352');
+  assert.match(await ask(page, 'how big are you'), /1\.2 million/);
+  await page.evaluate(() => { const plan = localStorage.getItem('mote.plan'); localStorage.clear(); localStorage.setItem('mote.plan', plan); });
+  await page.reload();
+  await modelReady(page, '1,220,352');
+});
 await page.fill('#temperature', '0');
 
 await check('it remembers a name and uses it', async () => {

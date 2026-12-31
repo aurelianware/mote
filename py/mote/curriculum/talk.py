@@ -5,6 +5,7 @@ Weights are roughly percentages of all training samples.
 
 from __future__ import annotations
 
+import os
 import random
 import string
 
@@ -13,6 +14,10 @@ from .kit import canned, say
 from .pools import (
     ANIMALS, CITIES, FEELINGS_BAD, FEELINGS_GOOD, FOODS, NAMES, RESERVED, WORDS,
 )
+
+# What Mote says about its own size. Set MOTE_SIZE ("parameters,layers,heads") when training or
+# exporting a model of another size, so that it tells the truth about itself.
+PARAMETERS, LAYERS, HEADS = os.environ.get("MOTE_SIZE", "1.2 million,6,4").split(",")
 
 # ----------------------------------------------------------------------------
 # chat.*
@@ -180,7 +185,7 @@ _SELF = {
     "size": (
         ["how big are you", "how many parameters do you have", "how large are you", "how small are you",
          "how many layers do you have"],
-        "Tiny! About 1.2 million parameters in 6 layers with 4 attention heads each.",
+        f"Tiny! About {PARAMETERS} parameters in {LAYERS} layers with {HEADS} attention heads each.",
     ),
     "alive": (
         ["are you alive", "are you conscious", "are you real", "are you sentient", "can you think"],
@@ -212,7 +217,7 @@ _GLOSSARY = {
     "a transformer": "A transformer is a neural network that uses attention to look back at earlier text.",
     "attention": "Attention is how I pick which earlier letters to look at before writing.",
     "a token": "A token is the unit a model reads. Mine are single letters and symbols.",
-    "a parameter": "A parameter is a number the model learns. I have about 1.2 million.",
+    "a parameter": f"A parameter is a number the model learns. I have about {PARAMETERS}.",
     "training": "Training is practice: guess, check the answer, adjust the numbers.",
     "temperature": "Temperature sets how adventurous replies are. Low is careful, high is surprising.",
     "a language model": "A language model predicts what text comes next, one piece at a time.",

@@ -657,3 +657,5 @@ code,output{font:inherit}
 .chat-pick{height:34px;max-width:260px;min-width:0;padding:0 8px;border:1px solid var(--ink-3);border-radius:3px;background:var(--glass);color:var(--ink);font:500 14px/1 var(--font-body)}
 .new-chat-note{font:italic 400 17px/1.4 var(--font-display);color:var(--ink-2)}
 @media (max-width:699px){.chat-bar{padding:8px 16px}}
+.model-note{font:400 14px/1.3 var(--font-body);color:var(--ink-2)}
+.model-note:empty{display:none}

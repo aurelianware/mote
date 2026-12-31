@@ -148,6 +148,7 @@ export function createExamView({ tryInChat }) {
     let next = 0, drawn = 0;
     // A few questions, then give the page a turn, so it stays responsive.
     const work = () => {
+      if (run.dropped) return;
       const slice = performance.now();
       try {
         while (next < cases.length && !run.stop && performance.now() - slice < 60) {
@@ -179,7 +180,18 @@ export function createExamView({ tryInChat }) {
   });
 
   return {
+    /** Another model is coming: drop this one's exam. */
+    stop() {
+      if (running) running.stop = running.dropped = true;
+      running = null;
+      button.disabled = true;
+      button.textContent = 'Run the exam';
+      $('exam-info').textContent = '';
+    },
     setData(loaded, evalset) {
+      results = [];
+      $('exam-grid').hidden = true;
+      $('tally').hidden = true;
       deps = loaded;
       cases = evalset?.cases ?? [];
       if (!cases.length) {
