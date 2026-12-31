@@ -95,6 +95,27 @@ node tools/exam.mjs --write web/data/results.json
 
 The shipped model was made this way in stages on four CPU cores, about two hours of training in all.
 
+### The three models
+
+| Model | Plan (preview) | Parameters | Training | Unseen exam questions |
+|---|---|---|---|---|
+| Mote Mini | Free | 208,512 | 25 min | 394 of 416 (94.7%) |
+| Mote | Pro, Max | 1,220,352 | 116 min | 411 of 416 (98.8%) |
+| Mote Big | Ultra | 4,849,152 | 150 min | 412 of 416 (99.0%) |
+
+Mini and Big live in `web/models/`. `MOTE_SIZE` is what the model says about its own size, so set it for training
+and for the export:
+
+```sh
+export PYTHONPATH=py MOTE_SIZE="209 thousand,4,4"
+python -m mote.train --out runs/mini --minutes 25 --config d_model=64,n_layer=4,n_head=4,mlp_hidden=176 --optimizer muon --muon-lr 0.012
+python -m mote.export runs/mini --web web/models/mini
+export MOTE_SIZE="4.8 million,6,8"
+python -m mote.train --out runs/big --minutes 150 --config d_model=256,n_layer=6,n_head=8,mlp_hidden=704 --optimizer muon --muon-lr 0.012 --probe-every-min 8 --eval-every-min 20
+python -m mote.export runs/big --web web/models/big
+# then, for each: node tools/exam.mjs --model <dir>/model/mote.json --cases <dir>/data/evalset.json --write <dir>/data/results.json
+```
+
 ## Tests
 
 ```sh
