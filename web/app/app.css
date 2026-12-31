@@ -659,10 +659,11 @@ code,output{font:inherit}
 @media (max-width:699px){
   .chat-bar{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 8px;padding:7px 16px}
   .chat-bar .chat-pick{max-width:none;width:100%}
-  #model-pick{grid-column:2/-1}
+  #model-pick,#effort-pick{grid-column:2/-1}
   .model-note{grid-column:1/-1}
   /* The notebook form needs the room; the message box comes back when it closes. */
   .tray:has(.notebook-form:not([hidden])) .bench{display:none}
 }
 .model-note{font:400 14px/1.3 var(--font-body);color:var(--ink-2)}
 .model-note:empty{display:none}
+.doubt{font:italic 400 15px/1.4 var(--font-display);color:var(--ink-2)}

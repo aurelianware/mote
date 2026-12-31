@@ -86,9 +86,12 @@ One turn is one independent context (Mote is stateless between turns except for 
 ```
 
 - `<nocalc>` is present iff the calculator is switched off.
-- `EFFORT` says how much work to put in: `</think>` for low (never use the scratchpad), nothing for medium, and one, two or
-  three `<think>` tokens for high (think first), extra high (think, then work it out again) and maximum (twice again).
-  Models trained before this existed only know medium.
+- `EFFORT` is `</think>` for low effort (never use the scratchpad) and nothing for every other level. Models trained before
+  low effort was taught do not understand it, so the app keeps it locked for them.
+- High, extra high and maximum effort write the same reply as medium and then check it: if any token had a probability
+  below 0.5, 0.7 or 0.9, the app warns that Mote is not sure (`isDoubtful` in `web/runtime/doubt.js`). Replies that were a
+  free choice between good ones (listed in `free-replies.js`, written by `python -m mote.free_replies`) and replies that
+  already say "I don't know" are not doubted.
 - `MEMORY` is the notebook serialized as `key=value` entries joined by `;` (empty string when empty).
 - `USER` is the normalized user text (1..96 characters).
 - `OUTPUT` is produced by the model, following this grammar:
@@ -517,8 +520,9 @@ time units (days in a week ...), planets, hello/thank you in a few languages.
   `4827-1956` -> `<think>7-6=1, 12-5=7, 18-9-1=8, 4-1-1=2</think>4827-1956 = 2871.` Leading zeros of the result are dropped
   (`1000-999` -> think `10-9=1, 10-9-1=0, 10-9-1=0, 1-0-1=0`, answer `1`). If a < b: the think starts with `flip, ` followed by
   the steps for `b-a`, and the answer is negative: `5-9` -> `<think>flip, 9-5=4</think>5-9 = -4.`
-- `mental.times`: `a*b` with 0 <= a, b <= 12 -> direct answer `7*8 = 56.` (no think).
-- `mental.toohard`: anything else arithmetic (an operand above 9999 for + or -, products beyond 12x12, division, powers,
+- `mental.times`: `a*b` with 0 <= a, b <= 12 -> direct answer `7*8 = 56.` (no think); a two-digit times a one-digit number
+  is worked out in steps: `<think>30*6=180, 4*6=24, 180+24=204</think>34*6 = 204.`
+- `mental.toohard`: anything else arithmetic (an operand above 9999 for + or -, other products beyond 12x12, division, powers,
   decimals, parentheses, three or more operands, percent) -> `That's too hard to do in my head. Switch my calculator on and try again.`
 - The echoed expression `E` follows the same rules as in calc.*.
 

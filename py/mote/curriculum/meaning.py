@@ -8,8 +8,8 @@ from __future__ import annotations
 import random
 
 from ..memory import title_case
-from .core import Sample, Work, article, background_calc, background_mem, decorate, draw, pick, skill
-from .kit import known, not_known, say
+from .core import Sample, article, background_calc, background_mem, decorate, draw, pick, skill
+from .kit import say
 from .knowledge import CAPITALS
 from .pools import ANIMALS, NAMES, RESERVED, WORDS
 
@@ -445,7 +445,7 @@ DEFINED = frozenset(word for word, _, _ in _DEFINITIONS)
 def _define(rng, split):
     word, frames, answer = rng.choice(_DEFINITIONS)
     return Sample("meaning.define", decorate(rng, rng.choice(frames), "question"), say(answer),
-                  background_mem(rng, split), background_calc(rng), work=known(word))
+                  background_mem(rng, split), background_calc(rng))
 
 
 # Words that other lessons explain ("what is a loop"), so Mote must not say that it does not know them.
@@ -466,8 +466,7 @@ def _define_unknown(rng, split):
     word = pick(rng, _UNDEFINED, split) if rng.random() < 0.5 else draw(
         rng, split, lambda r: next(w for w in iter(lambda: _made_up(r), None) if not known(w)))
     return Sample("meaning.define_unknown", decorate(rng, rng.choice(_MEAN_FRAMES).format(word), "question"),
-                  say(f"I don't know what {word} means yet."), background_mem(rng, split), background_calc(rng),
-                  work=not_known(word))
+                  say(f"I don't know what {word} means yet."), background_mem(rng, split), background_calc(rng))
 
 
 # ----------------------------------------------------------------------------
@@ -483,16 +482,14 @@ _SAME_FRAMES = ["what is another word for {}", "another word for {}", "what's an
 def _same(rng, split):
     word = rng.choice(sorted(SYNONYMS))
     return Sample("meaning.same", decorate(rng, rng.choice(_SAME_FRAMES).format(word), "question"),
-                  say(f"Another word for {word} is {SYNONYMS[word]}."), background_mem(rng, split), background_calc(rng),
-                  work=known(word))
+                  say(f"Another word for {word} is {SYNONYMS[word]}."), background_mem(rng, split), background_calc(rng))
 
 
 @skill("meaning.same_unknown", weight=1.5, examples=("Another word for pencil?",))
 def _same_unknown(rng, split):
     word = pick(rng, _NO_SYNONYM, split)
     return Sample("meaning.same_unknown", decorate(rng, rng.choice(_SAME_FRAMES).format(word), "question"),
-                  say(f"I don't know another word for {word}."), background_mem(rng, split), background_calc(rng),
-                  work=not_known(word))
+                  say(f"I don't know another word for {word}."), background_mem(rng, split), background_calc(rng))
 
 
 _NO_SYNONYM = [w for w in WORDS if w not in SYNONYMS and w not in RESERVED]
@@ -516,10 +513,8 @@ def _wrong_kind(r: random.Random) -> tuple[str, str, str]:
 def _kind_sample(name, rng, split, item, kind, asked):
     answer = f"{title_case(item) if kind in _CAPITAL_KINDS else _named(item, kind)} is {_a(kind)}"
     answer = f"Yes, {answer}." if asked == kind else f"No, {answer}, not {_a(asked)}."
-    other = rng.choice([k for k in KINDS if k != kind])
     return Sample(name, decorate(rng, f"is {_named(item, kind)} {_a(asked)}", "question"), say(answer),
-                  background_mem(rng, split), background_calc(rng),
-                  work=Work(f"{item}: {kind}, asked: {asked}", f"{item}: {other}, asked: {asked}"))
+                  background_mem(rng, split), background_calc(rng))
 
 
 # Every true pair is practised. Were some held out, Mote would only ever see those words with a "No".
@@ -550,13 +545,9 @@ def _which_question(r: random.Random) -> tuple[tuple[tuple[str, str], ...], str,
 def _which(rng, split):
     pairs, item, kind = draw(rng, split, _which_question, key=lambda q: str((tuple(w for w, _ in q[0]), q[1], q[2])))
     words = [word for word, _ in pairs]
-    kinds = [k for _, k in pairs]
-    mixed = kinds[1:] + kinds[:1]
     frame = rng.choice(["which one is {}: {}", "which of these is {}: {}", "which word is {}: {}", "which is {}: {}"])
     return Sample("meaning.which", decorate(rng, frame.format(_a(kind), ", ".join(words)), "question"),
-                  say(f"{_start(item, kind)} is {_a(kind)}."), background_mem(rng, split), background_calc(rng),
-                  work=Work(", ".join(f"{w} {k}" for w, k in zip(words, kinds)),
-                            ", ".join(f"{w} {k}" for w, k in zip(words, mixed))))
+                  say(f"{_start(item, kind)} is {_a(kind)}."), background_mem(rng, split), background_calc(rng))
 
 
 # ----------------------------------------------------------------------------
@@ -702,9 +693,4 @@ def _short_reading(r: random.Random) -> tuple[str, str]:
 @skill("meaning.read", weight=9.0, examples=("Tom has a red ball. What color is the ball?",))
 def _read(rng, split):
     text, answer = draw(rng, split, _short_reading, key=lambda pair: pair[0])
-    story, question = text.split(". ")
-    parts = story.split(" and ")
-    told = max(parts, key=lambda p: len(set(p.split()) & set((question + " " + answer.lower().rstrip(".")).split())))
-    other = next((p for p in parts if p != told), None)
-    return Sample("meaning.read", text, say(answer), background_mem(rng, split), background_calc(rng),
-                  work=Work(f"told: {told}", other and f"told: {other}"))
+    return Sample("meaning.read", text, say(answer), background_mem(rng, split), background_calc(rng))

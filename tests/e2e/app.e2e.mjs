@@ -96,6 +96,31 @@ await check('Ultra can pick Mote Big, and older replies can still be inspected',
   assert.equal(await page.locator('#layers li').count(), 4, 'Mini has 4 layers');
 });
 
+await check('higher effort uses more and warns when Mote is unsure', async () => {
+  const used = () => page.evaluate(() => JSON.parse(localStorage.getItem('mote.sent')).at(-1)[1]);
+  const options = await page.$$eval('#effort-pick option', (all) => all.map((o) => [o.textContent, o.disabled]));
+  assert.deepEqual(options, [['Low (coming soon)', true], ['Medium (100% usage)', false], ['High (150% usage)', false],
+    ['Extra high (220% usage)', false], ['Maximum (300% usage)', false]]);
+  assert.equal(await page.locator('#effort-pick').inputValue(), 'medium');
+  await page.selectOption('#model-pick', 'mini');
+  await modelReady(page, '208,512');
+  await page.fill('#temperature', '0');
+  const odd = 'what does gravity mean';
+  assert.doesNotMatch(await ask(page, odd), /not sure about this one/);
+  await page.selectOption('#effort-pick', 'max');
+  assert.match(await ask(page, odd), /not sure about this one/);
+  assert.equal(await used(), 3);
+  assert.doesNotMatch(await ask(page, 'tell me a joke'), /not sure about this one/);
+  assert.doesNotMatch(await ask(page, '12+30'), /not sure about this one/);
+  await shot(page, 'effort');
+  await page.reload();
+  await modelReady(page, '208,512');
+  assert.equal(await page.locator('#effort-pick').inputValue(), 'max', 'the effort is remembered');
+  await page.selectOption('#effort-pick', 'medium');
+  await page.selectOption('#model-pick', 'big');
+  await modelReady(page, '4,849,152');
+});
+
 await check('going down a plan takes the bigger model away', async () => {
   await pickPlan(page, 'Pro');
   await modelReady(page, '1,220,352');

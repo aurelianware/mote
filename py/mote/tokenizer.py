@@ -107,9 +107,9 @@ class Tokenizer:
         return "".join(tokens[id] for id in ids if specials or id >= N_SPECIAL)
 
 
-# How much effort to put into the answer, as tokens right after ``<bos>[<nocalc>]``. They reuse the
-# thinking tags, which never occur in a prompt otherwise, so the vocabulary stays the same.
-EFFORT_FLAGS = {"low": ("</think>",), "medium": (), "high": ("<think>",), "extra": ("<think>",) * 2, "max": ("<think>",) * 3}
+# How much effort to put into the answer, as tokens right after ``<bos>[<nocalc>]``. Low reuses a
+# thinking tag, which never occurs in a prompt otherwise, so the vocabulary stays the same.
+EFFORT_FLAGS = {"low": ("</think>",), "medium": ()}
 
 
 def build_context(tokenizer: Tokenizer, memory: str, user: str, calculator: bool = True,

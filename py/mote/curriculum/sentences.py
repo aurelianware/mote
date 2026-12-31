@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 
 from ..memory import title_case
-from .core import Sample, Work, article, background_calc, background_mem, decorate, draw, pick, regex_literal, skill
+from .core import Sample, article, background_calc, background_mem, decorate, draw, pick, regex_literal, skill
 from .kit import fact_table, say
 from .meaning import THINGS
 from .pools import NAMES, RESERVED, WORDS
@@ -70,8 +70,7 @@ def _past(rng, split):
     frame = rng.choice(["put in the past tense: {}", "change to past tense: {}", "past tense of: {}",
                         "make this past tense: {}", "say it like it was yesterday: {}"])
     return Sample("sent.past", decorate(rng, frame.format(f"{who} {now} {rest}"), "command"),
-                  say(f"{_capital(who)} {_VERBS[verb][1]} {rest}."), background_mem(rng, split), background_calc(rng),
-                  work=Work(f"{now} -> {_VERBS[verb][1]}", f"{now} -> {now}"))
+                  say(f"{_capital(who)} {_VERBS[verb][1]} {rest}."), background_mem(rng, split), background_calc(rng))
 
 
 fact_table("sent.past_word",
@@ -88,30 +87,29 @@ def _broken(r: random.Random) -> tuple[str, str, str]:
     right = _VERBS[verb][0] if one else verb
     if kind <= 1:  # he go / they goes
         wrong = verb if one else _VERBS[verb][0]
-        return f"{who} {wrong} {rest}", f"{W} {right} {rest}.", f"{wrong} -> {right}"
+        return f"{who} {wrong} {rest}", f"{W} {right} {rest}."
     word = r.choice("happy sad tired hungry cold late ready funny kind sick busy sleepy".split())
     if kind == 2:  # is / are / am
         good = "am" if who == "i" else "is" if one else "are"
         bad = r.choice([w for w in ("am", "is", "are") if w != good])
-        return f"{who} {bad} {word}", f"{W} {good} {word}.", f"{bad} -> {good}"
+        return f"{who} {bad} {word}", f"{W} {good} {word}."
     if kind == 3:  # was / were
         good = "was" if one or who == "i" else "were"
         bad = "were" if good == "was" else "was"
-        return f"{who} {bad} {word}", f"{W} {good} {word}.", f"{bad} -> {good}"
+        return f"{who} {bad} {word}", f"{W} {good} {word}."
     thing = r.choice([t for t in THINGS if not t.startswith("u")])
     good = article(thing)
     bad = "a" if good == "an" else "an"
-    return f"{who} saw {bad} {thing}", f"{W} saw {good} {thing}.", f"{bad} {thing} -> {good} {thing}"
+    return f"{who} saw {bad} {thing}", f"{W} saw {good} {thing}."
 
 
 @skill("sent.fix", weight=5.0, examples=("Fix this sentence: he go to school",))
 def _fix(rng, split):
-    wrong, right, change = draw(rng, split, _broken, key=lambda b: b[0])
+    wrong, right = draw(rng, split, _broken, key=lambda b: b[0])
     frame = rng.choice(["fix this sentence: {}", "fix: {}", "correct this sentence: {}", "fix my sentence: {}",
                         "correct this: {}", "what is wrong with this sentence: {}", "is this right: {}"])
-    bad = change.split(" -> ")[0]
     return Sample("sent.fix", decorate(rng, frame.format(wrong), "command") if frame.startswith(("fix", "correct")) else frame.format(wrong),
-                  say(right), background_mem(rng, split), background_calc(rng), work=Work(change, f"{bad} -> {bad}"))
+                  say(right), background_mem(rng, split), background_calc(rng))
 
 
 _ORDER_PEOPLE = [n for n in NAMES if " " not in n]
@@ -130,8 +128,7 @@ def _order(rng, split):
     frame = rng.choice(["make a sentence from these words: {}", "put these words in order: {}", "unscramble: {}",
                         "put these words into a sentence: {}"])
     return Sample("sent.order", frame.format(" ".join(mixed)), say(f"{title_case(who)} {' '.join(words[1:])}."),
-                  background_mem(rng, split), background_calc(rng),
-                  work=Work(f"who: {who}, did: {words[1]}", f"who: {words[1]}, did: {who}"))
+                  background_mem(rng, split), background_calc(rng))
 
 
 _NOUNS = "dog cat bird horse teacher doctor farmer king robot monkey baby pirate".split()
@@ -143,11 +140,10 @@ _ACTIONS = "kicked found opened made liked saw took dropped painted carried".spl
 @skill("sent.part", weight=2.5, examples=("What is the verb in: the dog kicked the ball",))
 def _part(rng, split):
     adjective, noun, verb, thing = draw(rng, split, lambda r: (r.choice(_ADJECTIVES), r.choice(_NOUNS), r.choice(_ACTIONS), r.choice(_THINGS_DONE)), key=" ".join)
-    ask, answer, other = rng.choice([("verb", verb, noun), ("adjective", adjective, verb), ("subject", noun, thing)])
+    ask, answer = rng.choice([("verb", verb), ("adjective", adjective), ("subject", noun)])
     frame = rng.choice(["what is the {} in: {}", "find the {} in: {}", "which word is the {} in: {}"])
     return Sample("sent.part", frame.format(ask, f"the {adjective} {noun} {verb} the {thing}"),
-                  say(f"The {ask} is {answer}."), background_mem(rng, split), background_calc(rng),
-                  work=Work(f"{ask}: {answer}", f"{ask}: {other}"))
+                  say(f"The {ask} is {answer}."), background_mem(rng, split), background_calc(rng))
 
 
 # ----------------------------------------------------------------------------
@@ -242,7 +238,5 @@ def _abc(rng, split):
     frame = rng.choice(["put these in order: {}", "sort these words: {}", "put these words in abc order: {}",
                         "alphabetical order: {}", "sort {}", "put {} in alphabetical order"])
     ordered = sorted(words)
-    letters = " ".join(w[0] for w in ordered)
     return Sample("sent.abc", decorate(rng, frame.format(", ".join(words)), "command"), say(f"{', '.join(ordered).capitalize()}."),
-                  background_mem(rng, split), background_calc(rng),
-                  work=Work(f"abc: {letters}", f"abc: {' '.join(w[0] for w in words)}" if words != ordered else None))
+                  background_mem(rng, split), background_calc(rng))

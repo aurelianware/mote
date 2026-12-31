@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import random
 
-from .core import Sample, Work, background_calc, background_mem, decorate, draw, rand_word, skill
+from .core import Sample, background_calc, background_mem, decorate, draw, rand_word, skill
 from .kit import say
 from ..tools import run_tool
 
@@ -35,23 +35,14 @@ def count_sentence(word: str, letter: str) -> str:
     return f"There is 1 {letter} in {word}." if n == 1 else f"There are {n} {letter}'s in {word}."
 
 
-def _backwards(word: str, rng: random.Random) -> Work:
-    letters = list(word[::-1])
-    slip = letters[:]
-    if len(slip) > 1:
-        i = rng.randrange(len(slip) - 1)
-        slip[i], slip[i + 1] = slip[i + 1], slip[i]
-    return Work(" ".join(letters), " ".join(slip) if slip != letters else None)
-
-
-def _word_skill(name: str, frames: list[str], answer, weight: float, examples: tuple[str, ...], work=None) -> None:
+def _word_skill(name: str, frames: list[str], answer, weight: float, examples: tuple[str, ...]) -> None:
     @skill(name, weight=weight, examples=examples)
     def generate(rng, split):
         word = rand_word(rng, split)
         frame = rng.choice(frames)
         kind = "question" if frame.startswith(("what", "how")) else "command"
         return Sample(name, decorate(rng, frame.format(word), kind), answer(word),
-                      background_mem(rng, split), background_calc(rng), work=work and work(word, rng))
+                      background_mem(rng, split), background_calc(rng))
 
 
 _word_skill(
@@ -59,7 +50,7 @@ _word_skill(
     ["reverse {}", "reverse {}", "reverse the word {}", "spell {} backwards", "say {} backwards", "{} backwards",
      "what is {} backwards"],
     lambda w: say(f"{w} reversed is {w[::-1]}."),
-    4.0, ("Reverse banana", "Spell stressed backwards"), work=_backwards,
+    4.0, ("Reverse banana", "Spell stressed backwards"),
 )
 _word_skill(
     "str.length",
@@ -73,7 +64,7 @@ _word_skill("str.spell", ["spell {}", "spell {}", "spell the word {}", "how do y
 _word_skill("str.upper",
             ["uppercase {}", "{} in capitals", "shout {}", "write {} in capital letters", "make {} uppercase",
              "{} in uppercase"],
-            lambda w: say(w.upper() + "."), 1.0, ("Shout hello", "Uppercase robot"))
+            lambda w: say(w.upper() + "."), 1.5, ("Shout hello", "Uppercase robot"))
 _word_skill("str.first",
             ["what is the first letter of {}", "first letter of {}", "what letter does {} start with"],
             lambda w: say(f"The first letter of {w} is {w[0]}."), 0.5, ("First letter of zebra?",))
@@ -146,7 +137,7 @@ def compare_answer(a: int, b: int, ask: str) -> str:
     return f"{'Yes' if actual == wanted else 'No'}, {a} is {actual} than {b}."
 
 
-@skill("num.compare", weight=2.5, examples=("Which is bigger 4071 or 4017?", "Is 12 smaller than 9?"))
+@skill("num.compare", weight=4.0, examples=("Which is bigger 4071 or 4017?", "Is 12 smaller than 9?"))
 def _compare(rng, split):
     a, b = draw(rng, split, _close_pair)
     frame, ask = rng.choice([
@@ -237,7 +228,7 @@ def _count_range(r: random.Random) -> tuple[int, int, bool]:
     return (end, start, False) if r.random() < 0.3 else (start, end, False)
 
 
-@skill("num.count", weight=1.2, examples=("Count from 3 to 9",))
+@skill("num.count", weight=2.0, examples=("Count from 3 to 9",))
 def _counting(rng, split):
     start, end, short = draw(rng, split, _count_range)
     user = f"count to {end}" if short else rng.choice(["count from {} to {}", "count {} to {}"]).format(start, end)

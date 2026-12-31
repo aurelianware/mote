@@ -110,6 +110,10 @@ The shipped model was made this way in stages on four CPU cores, about three hou
 | Mote | Pro, Max | 1,220,352 | 176 min | 445 of 456 (97.6%) |
 | Mote Big | Ultra | 4,849,152 | 260 min | 446 of 456 (97.8%) |
 
+Effort is picked next to the model. High, Extra high and Maximum look back over each reply and warn when Mote hesitated.
+On two sets of about 1,400 unseen questions, asked of a test model, the three levels caught 14, 37 and 48 of 53 wrong answers, and doubted 35, 94
+and 208 of about 2,770 right ones. Writing longer thoughts or voting between several tries did not make answers better.
+
 Mini and Big live in `web/models/`. `MOTE_SIZE` is what the model says about its own size, so set it for training
 and for the export:
 

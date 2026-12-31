@@ -122,7 +122,7 @@ from .pools import CITIES, COLORS, FOODS, HOBBIES, JOBS, NAMES, PET_NAMES, RESER
 Segment = tuple[str, str]  # (kind, content)
 
 SEGMENT_KINDS = ("text", "think", "call", "result", "note")
-EFFORTS = ("low", "medium", "high", "extra", "max")
+EFFORTS = ("low", "medium")
 SPLITS = ("train", "eval")
 
 # Every kind except "text" is wrapped in a pair of special tokens.
@@ -137,22 +137,12 @@ _TAG_IDS = {
     "call": (CALL, END_CALL),
     "result": (RESULT, END_RESULT),
     "note": (NOTE, END_NOTE),
-    "slip": (THINK, END_THINK),  # a planted mistake: context only, never something to imitate
 }
 
 
 # ----------------------------------------------------------------------------
 # Samples
 # ----------------------------------------------------------------------------
-
-
-@dataclass
-class Work:
-    """How Mote works a question out when it is asked for more effort."""
-
-    think: str  # what it writes in its scratchpad before answering
-    slip: str | None = None  # the same with a mistake in it, for learning to catch mistakes
-    segments: list[Segment] | None = None  # the answer after thinking, when it differs from the quick one
 
 
 @dataclass
@@ -166,7 +156,6 @@ class Sample:
     calc: bool = True  # calculator switched on?
     accept: list[list[Segment]] | None = None  # every acceptable output (None = only `segments`)
     pattern: str | None = None  # generative skills: regex the raw output must fully match
-    work: Work | None = None  # how to think it through; see with_effort
     effort: str = "medium"  # one of EFFORTS
 
     def raw(self) -> str:
@@ -189,8 +178,6 @@ def raw_output(segments: Sequence[Segment]) -> str:
     for kind, content in segments:
         if kind == "text":
             parts.append(content)
-        elif kind == "slip":
-            parts.append(f"<think>{content}</think>")
         elif kind in _TAGS:
             open_tag, close_tag = _TAGS[kind]
             parts.append(open_tag + content + close_tag)
@@ -219,62 +206,32 @@ def encode(sample: Sample, tokenizer: Tokenizer) -> tuple[list[int], list[int]]:
             open_id, close_id = _TAG_IDS[kind]
             tokens = [open_id, *tokens, close_id]
         ids.extend(tokens)
-        mask.extend([0 if kind in ("result", "slip") else 1] * len(tokens))
+        mask.extend([0 if kind == "result" else 1] * len(tokens))
     ids.append(EOT)
     mask.append(1)
     return ids, mask
 
 
-SLIP_PROBABILITY = 0.35  # how often the first thought is a planted mistake, when a check follows
-_EFFORT_MIX = (("low", 10), ("medium", 45), ("high", 15), ("extra", 15), ("max", 15))
+_LOW_EFFORT = 0.12  # share of the training samples that are answered with low effort
 
 
-def with_effort(sample: Sample, effort: str, rng: random.Random) -> Sample:
-    """The sample as it should be answered with this much effort.
-
-    ``low`` never writes in the scratchpad, ``medium`` is the sample as it is. ``high`` thinks
-    first, ``extra`` thinks and then works it out again, ``max`` works it out twice more. In the
-    last two an earlier thought is sometimes a planted mistake that the model is not trained to
-    make, only to put right. A sample without ``work`` is answered in the same way at every level.
-    """
+def with_effort(sample: Sample, effort: str) -> Sample:
+    """The sample as it should be answered with this much effort: ``low`` never uses the scratchpad."""
     if effort not in EFFORTS:
         raise ValueError(f"effort must be one of {', '.join(EFFORTS)}, got {effort!r}")
     if effort == "medium":
         return sample
-    if effort == "low":
-        def quick(segments):
-            return [s for s in segments if s[0] != "think"]
 
-        accept = sample.accept and [quick(s) for s in sample.accept]
-        return replace(sample, segments=quick(sample.segments), accept=accept, effort=effort)
-    work = sample.work or _own_work(sample, rng)
-    if work is None:
-        return replace(sample, effort=effort)
-    thoughts = [("think", work.think)] + [("think", f"again: {work.think}")] * {"high": 0, "extra": 1, "max": 2}[effort]
-    if work.slip and len(thoughts) > 1 and rng.random() < SLIP_PROBABILITY:
-        wrong = rng.randrange(len(thoughts) - 1)
-        for i in range(wrong + 1):  # a mistake stays until it is caught
-            thoughts[i] = ("slip", ("again: " if i else "") + work.slip)
-    after = [s for s in (work.segments or sample.segments) if s[0] != "think"]
-    return replace(sample, segments=thoughts + after, accept=None, effort=effort)
+    def quick(segments):
+        return [s for s in segments if s[0] != "think"]
 
-
-def _own_work(sample: Sample, rng: random.Random) -> Work | None:
-    """The scratchpad a sample already starts with, and the same with one digit wrong."""
-    kind, trace = sample.segments[0]
-    if kind != "think" or sample.accept:
-        return None
-    places = [i for i, char in enumerate(trace) if char.isdigit()]
-    if not places:
-        return Work(trace)
-    i = rng.choice(places)
-    return Work(trace, trace[:i] + rng.choice([d for d in string.digits if d != trace[i]]) + trace[i + 1:])
+    accept = sample.accept and [quick(s) for s in sample.accept]
+    return replace(sample, segments=quick(sample.segments), accept=accept, effort=effort)
 
 
 def random_effort(sample: Sample, rng: random.Random) -> Sample:
     """The sample at a random effort level, for training."""
-    levels, weights = zip(*_EFFORT_MIX)
-    return with_effort(sample, rng.choices(levels, weights)[0], rng)
+    return with_effort(sample, "low" if rng.random() < _LOW_EFFORT else "medium")
 
 
 # ----------------------------------------------------------------------------

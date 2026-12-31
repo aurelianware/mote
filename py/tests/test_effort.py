@@ -1,43 +1,34 @@
-"""The five effort levels: what the prompt says, and what is and is not learned from."""
+"""Low effort, the one level the model itself is taught: a different prompt and no scratchpad."""
 
 import itertools
-import random
-
-import pytest
+import re
 
 from mote.curriculum import core
-from mote.tokenizer import EFFORT_FLAGS, Tokenizer, build_context
+from mote.tokenizer import Tokenizer, build_context
 
 TOKENIZER = Tokenizer()
 
 
-def test_every_level_has_its_own_prompt_and_medium_is_unchanged():
-    prompts = {e: tuple(build_context(TOKENIZER, "", "hi", True, e)) for e in core.EFFORTS}
-    assert len(set(prompts.values())) == len(EFFORT_FLAGS) == 5
-    assert prompts["medium"] == tuple(build_context(TOKENIZER, "", "hi"))
+def test_low_has_its_own_prompt_and_medium_is_the_plain_one():
+    plain = build_context(TOKENIZER, "", "hi")
+    assert build_context(TOKENIZER, "", "hi", True, "medium") == plain != build_context(TOKENIZER, "", "hi", True, "low")
 
 
-@pytest.mark.parametrize("effort", core.EFFORTS)
-def test_samples_fit_and_end_in_the_answer(effort):
-    rng = random.Random(1)
+def test_low_never_thinks_and_everything_fits():
     for name in core.skill_names():
         for sample in itertools.islice(core.stream(name, "train", 7), 12):
-            done = core.with_effort(sample, effort, rng)
-            ids, mask = core.encode(done, TOKENIZER)
-            assert len(ids) <= 512 and sum(mask) <= 320, name
-            assert done.segments[-1][0] == "text"
-            if effort == "low":
-                assert all(kind != "think" for kind, _ in done.segments), name
+            for effort in core.EFFORTS:
+                done = core.with_effort(sample, effort)
+                ids, mask = core.encode(done, TOKENIZER)
+                assert len(ids) <= 512 and sum(mask) <= 320, name
+                assert done.segments[-1] == sample.segments[-1]
+                assert effort == "medium" or all(kind != "think" for kind, _ in done.segments), name
 
 
-def test_planted_mistakes_are_never_learned():
-    rng, planted = random.Random(2), 0
-    for sample in itertools.islice(core.stream("mental.add", "train", 3), 200):
-        done = core.with_effort(sample, "max", rng)
-        ids, mask = core.encode(done, TOKENIZER)
-        slips = [text for kind, text in done.segments if kind == "slip"]
-        planted += bool(slips)
-        learned = TOKENIZER.decode([i for i, m in zip(ids, mask) if m]) if hasattr(TOKENIZER, "decode") else ""
-        assert all(slip not in learned for slip in slips if len(slip) > 12)
-        assert done.segments[-2][0] == "think"  # the last thought is always a right one
-    assert 30 < planted < 120
+def test_long_multiplication_is_worked_out_in_true_steps():
+    seen = 0
+    for sample in itertools.islice(core.stream("mental.times", "train", 3), 200):
+        for a, op, b, result in re.findall(r"(\d+)([*+])(\d+)=(\d+)", sample.segments[0][1]):
+            assert int(result) == (int(a) * int(b) if op == "*" else int(a) + int(b))
+            seen += 1
+    assert seen > 200

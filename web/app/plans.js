@@ -9,15 +9,20 @@ export const PLANS = [
   { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Adds Mote Big, the largest model' },
 ];
 
-// How much of an average message each effort uses. There is no effort menu yet: it comes with models
-// that have learned to think longer, once tests show that higher effort answers better.
+// How much of an average message each effort uses. Every plan has all of them. Low skips the scratchpad,
+// which only models trained with it do well: `soon` keeps it out of reach until those are here. And
+// above medium, Mote checks how sure it was and warns when it should not be trusted (runtime/doubt.js).
 export const EFFORTS = [
-  { id: 'low', name: 'Low', cost: 0.7 },
-  { id: 'medium', name: 'Medium', cost: 1 },
-  { id: 'high', name: 'High', cost: 1.5 },
-  { id: 'extra', name: 'Extra high', cost: 2.2 },
-  { id: 'max', name: 'Maximum', cost: 3 },
+  { id: 'low', name: 'Low', cost: 0.7, note: 'Quick, no working out', soon: true },
+  { id: 'medium', name: 'Medium', cost: 1, note: '' },
+  { id: 'high', name: 'High', cost: 1.5, note: 'Warns when quite unsure' },
+  { id: 'extra', name: 'Extra high', cost: 2.2, note: 'Warns when a bit unsure' },
+  { id: 'max', name: 'Maximum', cost: 3, note: 'Warns at the smallest doubt' },
 ];
+
+export function chosenEffort() {
+  return EFFORTS.find((e) => !e.soon && e.id === store.get('effort', 'medium')) ?? EFFORTS[1];
+}
 
 const WINDOW_MS = 5 * 3600e3, WEEK_MS = 7 * 24 * 3600e3;
 const fmt = (n) => n.toLocaleString('en-US');

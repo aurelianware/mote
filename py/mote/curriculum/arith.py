@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 from .. import tools
 from ..normalize import MAX_USER_CHARS
-from .core import Sample, Work, background_calc, background_mem, decorate, draw, skill
+from .core import Sample, background_calc, background_mem, decorate, draw, skill
 from .kit import TOO_HARD, add_trace, canned, say, sub_trace
 from .pools import NAMES, OBJECTS
 
@@ -194,7 +194,7 @@ def _unsupported_request(r: random.Random) -> str:
 _SQUARES = {n * n for n in range(1, 31)}
 
 
-@skill("calc.unsupported", weight=0.5, examples=("Square root of 144",))
+@skill("calc.unsupported", weight=1.5, examples=("Square root of 144",))
 def _unsupported(rng, split):
     text = draw(rng, split, _unsupported_request)
     return Sample("calc.unsupported", decorate(rng, text, "question"),
@@ -223,6 +223,8 @@ def mental_segments(a: int, b: int, op: str) -> list[tuple[str, str]]:
         return [("think", add_trace(a, b)), ("text", f"{a}+{b} = {a + b}.")]
     if op == "-":
         return [("think", sub_trace(a, b)), ("text", f"{a}-{b} = {a - b}.")]
+    if is_long_times(a, b):
+        return [("think", times_trace(a, b)), ("text", f"{a}*{b} = {a * b}.")]
     return [("text", f"{a}*{b} = {a * b}.")]
 
 
@@ -255,28 +257,26 @@ def _sub_operands(r: random.Random) -> tuple[int, int]:
 
 _mental("mental.add", "+", _add_operands, 6.0, ("What is 4827+1956?", "58 plus 67"))
 _mental("mental.sub", "-", _sub_operands, 6.0, ("What is 4827-1956?",))
-_mental("mental.times", "*", lambda r: (r.randint(0, 12), r.randint(0, 12)), 1.5, ("7 times 8",))
+def is_long_times(a: int, b: int) -> bool:
+    """A two-digit times a one-digit number: too much at a glance, but not when worked out in steps."""
+    return 13 <= max(a, b) <= 99 and 2 <= min(a, b) <= 9
 
 
 def times_trace(a: int, b: int) -> str:
-    """``times_trace(34, 6)`` -> ``"30*6=180, 4*6=24, 180+24=204"``, for a two-digit times a one-digit number."""
+    """``times_trace(34, 6)`` and ``times_trace(6, 34)`` -> ``"30*6=180, 4*6=24, 180+24=204"``."""
+    a, b = max(a, b), min(a, b)
     tens, ones = a // 10 * 10, a % 10
     return f"{tens}*{b}={tens * b}, {ones}*{b}={ones * b}, {tens * b}+{ones * b}={a * b}"
 
 
-def _long_times(text: str, rng: random.Random) -> Work | None:
-    """34*6 is too hard at a glance, but not with some thinking."""
-    found = re.search(r"(\d+)(?: ?[*x] ?| times | by )(\d+)=?$", text.removesuffix(" ="))
-    if not found or re.search(r"[-+/^(%.,]", text) or "div" in text or len(re.findall(r"\d+", text)) != 2:
-        return None
-    a, b = int(found[1]), int(found[2])
-    big, small = max(a, b), min(a, b)
-    if not (13 <= big <= 99 and 2 <= small <= 9):
-        return None
-    trace = times_trace(big, small)
-    i = rng.choice([i for i, c in enumerate(trace) if c.isdigit()])
-    slip = trace[:i] + rng.choice([d for d in "0123456789" if d != trace[i]]) + trace[i + 1:]
-    return Work(trace, slip, [("text", f"{a}*{b} = {a * b}.")])
+def _times_operands(r: random.Random) -> tuple[int, int]:
+    if r.random() < 0.4:
+        return r.randint(0, 12), r.randint(0, 12)
+    a, b = r.sample([r.randint(13, 99), r.randint(2, 9)], 2)
+    return a, b
+
+
+_mental("mental.times", "*", _times_operands, 4.0, ("7 times 8", "What is 34 times 6?"))
 
 
 def _too_hard(r: random.Random) -> str:
@@ -285,9 +285,11 @@ def _too_hard(r: random.Random) -> str:
         big = r.choice([10000, r.randint(10000, 10999), r.randint(10000, 999999999)])
         a, b = r.sample([big, number(r, 4)], 2)
         return _mental_request(r, a, b, r.choice("+-"))
-    if kind == 1:  # beyond the 12 times table
-        big = r.choice([13, r.randint(13, 99), number(r, 6) + 13])
-        a, b = r.sample([big, r.choice([r.randint(2, 9), r.randint(2, 99)])], 2)
+    if kind == 1:  # beyond the 12 times table and long multiplication by one digit
+        a = b = 2
+        while is_long_times(a, b) or max(a, b) <= 12:
+            big = r.choice([13, r.randint(13, 99), number(r, 6) + 13])
+            a, b = r.sample([big, r.choice([r.randint(2, 9), r.randint(10, 99)])], 2)
         return _mental_request(r, a, b, "*")
     if kind == 2:
         a, b = number(r), number(r, 3) + 1
@@ -311,8 +313,7 @@ def _too_hard(r: random.Random) -> str:
 @skill("mental.toohard", weight=3.5, examples=("What is 123456 * 789?",))
 def _toohard(rng, split):
     text = draw(rng, split, _too_hard)
-    return Sample("mental.toohard", decorate(rng, text, "question"), say(TOO_HARD), background_mem(rng, split), False,
-                  work=_long_times(text, rng))
+    return Sample("mental.toohard", decorate(rng, text, "question"), say(TOO_HARD), background_mem(rng, split), False)
 
 
 # ----------------------------------------------------------------------------
@@ -383,6 +384,8 @@ def word_segments(kind: str, a: int, b: int, calculator: bool) -> list[tuple[str
         return [("think", f"{thought}. {trace}"), ("text", sentence.format(r=result))]
     if op == "*" and a <= 12 and b <= 12:
         return [("think", thought), ("text", sentence.format(r=result))]
+    if op == "*" and is_long_times(a, b):
+        return [("think", f"{thought}. {times_trace(a, b)}"), ("text", sentence.format(r=result))]
     return [("think", thought), ("text", TOO_HARD)]
 
 

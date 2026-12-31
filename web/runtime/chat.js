@@ -12,11 +12,9 @@ const MAX_CALLS = 3;
 const CLOSERS = { think: '</think>', call: '</call>', note: '</note>' };
 const OPENERS = { '<think>': 'think', '<call>': 'call', '<note>': 'note' };
 
-// How much effort to put into the answer: tokens right after `<bos>[<nocalc>]` (SPEC 3). Only models
-// trained with them understand them; at 'medium' the prompt is the same as it always was.
-export const EFFORT_FLAGS = {
-  low: ['</think>'], medium: [], high: ['<think>'], extra: ['<think>', '<think>'], max: ['<think>', '<think>', '<think>'],
-};
+// How much effort to put into the answer: tokens right after `<bos>[<nocalc>]` (SPEC 3). At low effort the
+// model skips its scratchpad. The levels above medium answer as medium does, and then check (doubt.js).
+export const EFFORT_FLAGS = { low: ['</think>'], medium: [], high: [], extra: [], max: [] };
 
 /**
  * The prompt `<bos>[<nocalc>][EFFORT]<mem>MEMORY</mem><user>USER<mote>`.

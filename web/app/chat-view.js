@@ -1,10 +1,11 @@
 // The chat: each reply is a "slide" that shows what Mote thought, which tools it used, what it
 // wrote in its notebook, and the answer, one selectable character at a time.
 
-import { Chat, Memory, MEMORY_KEYS, MEMORY_LABELS, normalize } from '../runtime/index.js';
+import { Chat, isDoubtful, Memory, MEMORY_KEYS, MEMORY_LABELS, normalize } from '../runtime/index.js';
 import { $, glyph, h, store } from './dom.js';
-import { limitReached, recordMessage } from './plans.js';
+import { chosenEffort, EFFORTS, limitReached, recordMessage } from './plans.js';
 
+const UNSURE = "I'm not sure about this one, so please check it.";
 const KEPT_SESSIONS = 6;                               // turns whose attention stays in memory for the inspector
 const TOOL_NAMES = { calc: 'Calculator', clock: 'Clock', rand: 'Dice', sort: 'Sorter' };
 const STOPPED = {
@@ -39,6 +40,13 @@ export function createChatView({ inspector }) {
   temperature.addEventListener('input', () => { showTemperature(); store.set('temperature', Number(temperature.value)); });
   showTemperature();
   showThinking();
+
+  const effortNote = () => { $('effort-note').textContent = chosenEffort().note; };
+  $('effort-pick').replaceChildren(...EFFORTS.map((e) => h('option', { value: e.id, disabled: Boolean(e.soon) },
+    e.soon ? `${e.name} (coming soon)` : `${e.name} (${Math.round(e.cost * 100)}% usage)`)));
+  $('effort-pick').value = chosenEffort().id;
+  $('effort-pick').addEventListener('change', () => { store.set('effort', $('effort-pick').value); effortNote(); });
+  effortNote();
 
   // ---------- notebook ----------
   function savedMemory() {
@@ -212,6 +220,8 @@ export function createChatView({ inspector }) {
     turn.done = done;
     turn.count.replaceChildren(String(done.tokens), h('br'), 'tokens');
     if (STOPPED[done.reason]) turn.body.append(h('p', { class: 'stopped' }, STOPPED[done.reason]));
+    turn.doubtful = isDoubtful(turn.events, done.answer, turn.effort);
+    if (turn.doubtful) turn.body.append(h('p', { class: 'doubt' }, UNSURE));
     turn.body.append(h('button', {
       type: 'button', class: 'linkish inspect-turn',
       onclick: () => look(turn, interesting(turn), { open: true }),
@@ -231,12 +241,13 @@ export function createChatView({ inspector }) {
 
   function ask(text) {
     if (!chat || busy || paused || !normalize(text)) return;
-    const blocked = limitReached();
+    const effort = chosenEffort();
+    const blocked = limitReached(effort.cost);
     if (blocked) {
       $('turns').append(h('p', { class: 'stopped' }, blocked));
       return;
     }
-    recordMessage();
+    recordMessage(effort.cost);
     busy = true;
     $('send').disabled = true;
     $('welcome')?.remove();
@@ -244,11 +255,12 @@ export function createChatView({ inspector }) {
     const usesCalculator = calculator.checked, heat = Number(temperature.value);
     const turn = createTurn(text, usesCalculator);
     turn.temperature = heat;
+    turn.effort = effort.id;
     turn.loaded = loaded;
     $('turns').append(turn.element);
     transcript.scrollTop = transcript.scrollHeight;
 
-    const run = chat.respond(text, { temperature: heat, topP: 0.9, calculator: usesCalculator });
+    const run = chat.respond(text, { temperature: heat, topP: 0.9, calculator: usesCalculator, effort: effort.id });
     const render = renderer(turn);
     const instant = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let seconds = 0;
@@ -308,6 +320,7 @@ export function createChatView({ inspector }) {
     const turn = createTurn(record.text, record.usesCalculator, number);
     turn.body.append(h('p', { class: 'cells answer' }, record.answer));
     if (record.stopped) turn.body.append(h('p', { class: 'stopped' }, record.stopped));
+    if (record.doubtful) turn.body.append(h('p', { class: 'doubt' }, UNSURE));
     turn.count.replaceChildren(String(record.tokens), h('br'), 'tokens');
     return turn.element;
   }
@@ -330,7 +343,7 @@ export function createChatView({ inspector }) {
     const conversation = activeConversation();
     conversation.turns.push({
       text: turn.text, usesCalculator: turn.usesCalculator, answer: done.answer, tokens: done.tokens,
-      stopped: STOPPED[done.reason] ?? '',
+      stopped: STOPPED[done.reason] ?? '', doubtful: turn.doubtful,
     });
     if (conversation.title === 'New chat' || !conversation.title) conversation.title = turn.text.slice(0, 32);
     saveConversations();

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from .core import Sample, Segment, Work, background_calc, background_mem, decorate, skill
+from .core import Sample, Segment, background_calc, background_mem, decorate, skill
 
 TOO_HARD = "That's too hard to do in my head. Switch my calculator on and try again."
 
@@ -51,26 +51,13 @@ def parse_facts(text: str) -> list[tuple[list[str], str]]:
 
 
 def fact_table(name: str, table: list[tuple[list[str], str]], weight: float, examples: tuple[str, ...]) -> None:
-    """One skill over a table of (acceptable questions, answer) facts.
-
-    With more effort Mote first writes down which question it was asked, in its plainest wording.
-    """
+    """One skill over a table of (acceptable questions, answer) facts."""
 
     @skill(name, weight=weight, examples=examples, canned=True)
     def generate(rng, split):
         questions, answer = rng.choice(table)
-        other = rng.choice(table)[0][0]
         user = decorate(rng, rng.choice(questions), "question")
-        return Sample(name, user, say(answer), background_mem(rng, split), background_calc(rng),
-                      work=Work(f"asked: {questions[0]}", None if other == questions[0] else f"asked: {other}"))
-
-
-def known(word: str) -> Work:
-    return Work(f"{word}: i know it", f"{word}: not learned")
-
-
-def not_known(word: str) -> Work:
-    return Work(f"{word}: not learned", f"{word}: i know it")
+        return Sample(name, user, say(answer), background_mem(rng, split), background_calc(rng))
 
 
 # ----------------------------------------------------------------------------

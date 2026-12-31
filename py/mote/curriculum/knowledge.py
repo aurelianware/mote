@@ -12,7 +12,7 @@ from ..memory import title_case
 from .core import (
     Sample, article, background_calc, background_mem, decorate, draw, pick, regex_literal, skill,
 )
-from .kit import canned, fact_table, not_known, say
+from .kit import canned, fact_table, say
 from .pools import ANIMALS, NAMES, RESERVED, WORDS
 
 # ----------------------------------------------------------------------------
@@ -250,7 +250,7 @@ def _capital_unknown(rng, split):
                         "which city is the capital of {}"])
     return Sample("facts.capital_unknown", decorate(rng, frame.format(country), "question"),
                   say(f"I don't know the capital of {title_case(country)}."),
-                  background_mem(rng, split), background_calc(rng), work=not_known(country))
+                  background_mem(rng, split), background_calc(rng))
 
 
 _NO_OPPOSITE = [w for w in WORDS if w not in OPPOSITES and w not in RESERVED]
@@ -262,8 +262,7 @@ def _opposite_unknown(rng, split):
     frame = rng.choice(["what is the opposite of {}", "what's the opposite of {}", "opposite of {}",
                         "give me the opposite of {}"])
     return Sample("facts.opposite_unknown", decorate(rng, frame.format(word), "question"),
-                  say(f"I don't know the opposite of {word}."), background_mem(rng, split), background_calc(rng),
-                  work=not_known(word))
+                  say(f"I don't know the opposite of {word}."), background_mem(rng, split), background_calc(rng))
 
 
 # ----------------------------------------------------------------------------
