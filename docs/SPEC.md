@@ -208,6 +208,11 @@ Examples: `2+2` -> `4`; `10/4` -> `2.5`; `1/3` -> `0.3333`; `2/3` -> `0.6667`; `
 - `coin` -> `heads` if u < 0.5 else `tails`.
 - anything else -> `error:tool`.
 
+### 5.4 `sort:up A,B,...`, `sort:down A,B,...`
+
+Sorts whole numbers, smallest first (`up`) or largest first (`down`); see `sort` in `tools.py` and the shared vectors for
+the accepted forms. Anything else -> `error:tool`. Used by `num.sort` and `num.minmax`.
+
 ## 6. Model
 
 Decoder-only transformer, pre-norm, RMSNorm, rotary position embeddings, SwiGLU MLP, tied embeddings.
@@ -545,12 +550,21 @@ time units (days in a week ...), planets, hello/thank you in a few languages.
   `is a bigger than b` -> `Yes, a is bigger than b.` | `No, a is smaller than b.` | `No, they are equal.`;
   `is a smaller than b` -> `Yes, a is smaller than b.` | `No, a is bigger than b.` | `No, they are equal.` (0..99999)
 - `num.sort`: sort 2..6 integers 0..999 (separated by `, ` or spaces) -> ascending `1, 5, 12, 40.`; descending when asked.
+  The list goes through the tool: `<call>sort:up 40,1,12,5</call><result>…</result>`.
 - `num.parity`: `is n even` -> `Yes, n is even.` | `No, n is odd.`; `is n odd` -> `Yes, n is odd.` | `No, n is even.`;
   `is n even or odd` -> `n is even.` | `n is odd.` (up to 9 digits)
-- `num.minmax`: largest / smallest of a list (2..6 integers 0..999) -> `The largest is X.` | `The smallest is X.`
+- `num.minmax`: largest / smallest of a list (2..6 integers 0..999) -> `The largest is X.` | `The smallest is X.` (also through `sort`)
 - `num.count`: `count from a to b` (up or down, at most 15 numbers, 0..100), `count to n` (from 1) -> `3, 4, 5, 6, 7, 8, 9.`;
   more than 15 numbers -> `That's too many to count. Ask me for 15 numbers or fewer.`
 - `num.next`: `what comes after n` -> `After n comes n+1.`; `what comes before n` (n >= 1) -> `Before n comes n-1.` (0..99999)
+
+**meaning.*** (words; `py/mote/curriculum/meaning.py`)
+- `meaning.define`: `what does brave mean` -> `Brave means not letting fear stop you.`; `meaning.define_unknown` ->
+  `I don't know what zorbak means yet.`
+- `meaning.same`: `another word for big` -> `Another word for big is large.`; `meaning.same_unknown` -> `I don't know another word for pencil.`
+- `meaning.kind`: `is a carrot a fruit` -> `No, a carrot is a vegetable, not a fruit.` | `Yes, a cat is an animal.`
+- `meaning.which`: `which one is a color: dog, red, car` -> `Red is a color.`
+- `meaning.read`: a sentence or two and a question about it -> a short answer.
 
 **mem.*** (the notebook; labels from section 4)
 - `mem.set.<key>`: the user states a fact -> note + acknowledgement.

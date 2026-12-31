@@ -5,16 +5,18 @@ talk to and look inside. Everything runs in the browser, with no server and no l
 
 **Try it: <https://aurelianware.com/mote/>**
 
-> The trained model is in `web/model/`. It answers 98.8% of never-seen exam questions exactly, but freely worded
+> The trained model is in `web/model/`. It answers 97.6% of never-seen exam questions exactly, but freely worded
 > messages go less well: see [How good is it](#how-good-is-it).
 
 ## What it can do
 
 - **Chat**, one turn at a time: greetings, questions about itself, a few hundred facts, jokes and short stories.
 - **Sums**, with an exact calculator it has to call, or in its head with a scratchpad you can read.
+- **Words**: what about 550 words mean, words that mean the same, what kind of thing something is, and short questions
+  about a sentence.
 - **Word and number games**: reverse, spell, count letters, compare, sort.
 - **Remember you**: it writes your name, age, city and so on into a small notebook, and uses it later.
-- **Tools**: a clock and dice.
+- **Tools**: a sorter, a clock and dice.
 - **Say no**: when something is outside what it learned, it is trained to say so.
 
 The page also has an **inspector** (for every character: what else it considered, its best guess after each layer,
@@ -27,20 +29,25 @@ Measured on the shipped model, in the JavaScript engine the page uses:
 
 | Test | Result |
 |---|---|
-| Exam questions built from numbers, words and names never used in training | 411 of 416 (98.8%) |
-| Exam questions that are fixed phrases, such as greetings, all seen in training | 424 of 424 |
-| [40 freely worded messages](tests/freeform/3-third.txt), set aside before the last round of fixes | 31 of 40 |
+| Exam questions built from numbers, words and names never used in training | 445 of 456 (97.6%) |
+| Exam questions that are fixed phrases, such as greetings, all seen in training | 440 of 440 |
+| [40 freely worded messages](tests/freeform/3-third.txt), judged again after the word lessons | 31 of 40 |
 
 The exam reuses the sentence patterns Mote practised, so it shows that Mote learned the rules behind them, not that
 it understands any wording. (None of the never-seen exam prompts turned up in a million freshly generated training
 samples.) The free-form messages were written and judged by hand, counting an honest "I don't know" as fine where
 Mote has no such skill. Some of the failures:
 
-- "i've got a cat called Pixel" notes Pixel as **your** name.
-- "i had a great day" gets the reply "A great has 6 legs."
+- "i've got a cat called Pixel" notes "cat called" as **your** job.
+- "i had a great day" gets the reply "No, had a great to here place."
+- "put these in order: pear, apple, mango" gets the reply "Apple is apple."
 - "ok bye then" is refused.
 
-The last round of fixes cured the five wordings it targeted and did not move this number. A model this small picks
+Two weak spots came with the word lessons. For a word it was never taught, a model sometimes makes up a meaning ("A bean
+is an animal") instead of saying it does not know. And it can answer "No" to a true yes-or-no question ("is saturn a
+planet"), when practice only ever showed it the wrong pairs for that word.
+
+The word lessons did not move the free-form number. A model this small picks
 up the phrasings it is shown more than it generalises to new ones.
 
 ## What it is not
@@ -72,7 +79,7 @@ node tools/exam.mjs                     # the held-out exam, as the browser runs
   notebook is all it carries from one turn to the next.
 - **The engine.** Inference and training in plain JavaScript with hand-written backpropagation, checked against a
   PyTorch reference down to the gradients.
-- **The curriculum.** Synthetic practice conversations covering 105 skills. For every skill with open-ended inputs
+- **The curriculum.** Synthetic practice conversations covering 112 skills. For every skill with open-ended inputs
   (numbers, words, names) a tenth of the inputs is held out of training, so the exam measures whether Mote learned the
   rule and not just the examples. Fixed phrases such as "hello" have nothing to hold out, and the exam reports them
   separately.
@@ -93,15 +100,15 @@ PYTHONPATH=py python -m mote.export runs/mote                # writes web/model 
 node tools/exam.mjs --write web/data/results.json
 ```
 
-The shipped model was made this way in stages on four CPU cores, about two hours of training in all.
+The shipped model was made this way in stages on four CPU cores, about three hours of training in all.
 
 ### The three models
 
 | Model | Plan (preview) | Parameters | Training | Unseen exam questions |
 |---|---|---|---|---|
-| Mote Mini | Free | 208,512 | 25 min | 394 of 416 (94.7%) |
-| Mote | Pro, Max | 1,220,352 | 116 min | 411 of 416 (98.8%) |
-| Mote Big | Ultra | 4,849,152 | 150 min | 412 of 416 (99.0%) |
+| Mote Mini | Free | 208,512 | 50 min | 430 of 456 (94.3%) |
+| Mote | Pro, Max | 1,220,352 | 176 min | 445 of 456 (97.6%) |
+| Mote Big | Ultra | 4,849,152 | 260 min | 446 of 456 (97.8%) |
 
 Mini and Big live in `web/models/`. `MOTE_SIZE` is what the model says about its own size, so set it for training
 and for the export:
@@ -113,6 +120,8 @@ python -m mote.export runs/mini --web web/models/mini
 export MOTE_SIZE="4.8 million,6,8"
 python -m mote.train --out runs/big --minutes 150 --config d_model=256,n_layer=6,n_head=8,mlp_hidden=704 --optimizer muon --muon-lr 0.012 --probe-every-min 8 --eval-every-min 20
 python -m mote.export runs/big --web web/models/big
+# each then had a second round for the word lessons, with --init, --peak-lr 0.002 and:
+#   Mini 25 min at --muon-lr 0.010, Mote 60 min at 0.008, Big 110 min at 0.006
 # then, for each: node tools/exam.mjs --model <dir>/model/mote.json --cases <dir>/data/evalset.json --write <dir>/data/results.json
 ```
 
