@@ -8,8 +8,13 @@ module              skill families
 ==================  =====================================
 ``talk``            chat, self, help, fallback
 ``knowledge``       facts, fun
+``topics``          history, space, country
+``meaning``         meaning
+``sentences``       sent
 ``arith``           calc, mental, word, tool
 ``symbols``         str, num
+``maths``           math
+``coding``          code
 ``memory_skills``   mem
 ==================  =====================================
 
@@ -61,7 +66,7 @@ __all__ = [
     "stream",
 ]
 
-FAMILY_MODULES = ("talk", "knowledge", "meaning", "arith", "symbols", "memory_skills")
+FAMILY_MODULES = ("talk", "knowledge", "topics", "meaning", "sentences", "arith", "maths", "symbols", "coding", "memory_skills")
 
 
 def _selected_families() -> tuple[str, ...]:

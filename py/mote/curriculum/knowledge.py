@@ -12,27 +12,109 @@ from ..memory import title_case
 from .core import (
     Sample, article, background_calc, background_mem, decorate, draw, pick, regex_literal, skill,
 )
-from .kit import canned, say
+from .kit import canned, fact_table, not_known, say
 from .pools import ANIMALS, NAMES, RESERVED, WORDS
 
 # ----------------------------------------------------------------------------
 # facts.*
 # ----------------------------------------------------------------------------
 
-CAPITALS = dict(
-    line.split(":")
-    for line in """
-france:Paris germany:Berlin italy:Rome spain:Madrid portugal:Lisbon japan:Tokyo china:Beijing india:New_Delhi
-russia:Moscow canada:Ottawa brazil:Brasilia mexico:Mexico_City egypt:Cairo greece:Athens norway:Oslo
-sweden:Stockholm finland:Helsinki denmark:Copenhagen austria:Vienna poland:Warsaw ireland:Dublin
-iceland:Reykjavik cuba:Havana peru:Lima chile:Santiago argentina:Buenos_Aires colombia:Bogota kenya:Nairobi
-thailand:Bangkok vietnam:Hanoi south_korea:Seoul australia:Canberra new_zealand:Wellington england:London
-hungary:Budapest belgium:Brussels iran:Tehran iraq:Baghdad turkey:Ankara morocco:Rabat nepal:Kathmandu
-ukraine:Kyiv romania:Bucharest croatia:Zagreb ethiopia:Addis_Ababa ghana:Accra philippines:Manila
-jamaica:Kingston uruguay:Montevideo jordan:Amman
-""".split()
-)
-CAPITALS = {country.replace("_", " "): city.replace("_", " ") for country, city in CAPITALS.items()}
+# country|capital|where|languages|money. Only the most widely spoken languages are listed.
+COUNTRIES = {
+    country: tuple(rest)
+    for country, *rest in (line.split("|") for line in """
+france|Paris|Europe|French|euro
+germany|Berlin|Europe|German|euro
+italy|Rome|Europe|Italian|euro
+spain|Madrid|Europe|Spanish|euro
+portugal|Lisbon|Europe|Portuguese|euro
+japan|Tokyo|Asia|Japanese|yen
+china|Beijing|Asia|Mandarin_Chinese|yuan
+india|New Delhi|Asia|Hindi+English|rupee
+russia|Moscow|Europe and Asia|Russian|ruble
+canada|Ottawa|North America|English+French|Canadian_dollar
+brazil|Brasilia|South America|Portuguese|real
+mexico|Mexico City|North America|Spanish|peso
+egypt|Cairo|Africa|Arabic|Egyptian_pound
+greece|Athens|Europe|Greek|euro
+norway|Oslo|Europe|Norwegian|krone
+sweden|Stockholm|Europe|Swedish|krona
+finland|Helsinki|Europe|Finnish|euro
+denmark|Copenhagen|Europe|Danish|krone
+austria|Vienna|Europe|German|euro
+poland|Warsaw|Europe|Polish|zloty
+ireland|Dublin|Europe|English+Irish|euro
+iceland|Reykjavik|Europe|Icelandic|krona
+cuba|Havana|North America|Spanish|Cuban_peso
+peru|Lima|South America|Spanish|sol
+chile|Santiago|South America|Spanish|Chilean_peso
+argentina|Buenos Aires|South America|Spanish|Argentine_peso
+colombia|Bogota|South America|Spanish|Colombian_peso
+kenya|Nairobi|Africa|Swahili+English|Kenyan_shilling
+thailand|Bangkok|Asia|Thai|baht
+vietnam|Hanoi|Asia|Vietnamese|dong
+south korea|Seoul|Asia|Korean|won
+australia|Canberra|Australia|English|Australian_dollar
+new zealand|Wellington|the South Pacific|English+Maori|New_Zealand_dollar
+england|London|Europe|English|pound
+hungary|Budapest|Europe|Hungarian|forint
+belgium|Brussels|Europe|Dutch+French|euro
+iran|Tehran|Asia|Persian|rial
+iraq|Baghdad|Asia|Arabic+Kurdish|Iraqi_dinar
+turkey|Ankara|Europe and Asia|Turkish|lira
+morocco|Rabat|Africa|Arabic+Berber|Moroccan_dirham
+nepal|Kathmandu|Asia|Nepali|Nepalese_rupee
+ukraine|Kyiv|Europe|Ukrainian|hryvnia
+romania|Bucharest|Europe|Romanian|leu
+croatia|Zagreb|Europe|Croatian|euro
+ethiopia|Addis Ababa|Africa|Amharic+Oromo|birr
+ghana|Accra|Africa|English+Akan|cedi
+philippines|Manila|Asia|Filipino+English|Philippine_peso
+jamaica|Kingston|North America|English+Patois|Jamaican_dollar
+uruguay|Montevideo|South America|Spanish|Uruguayan_peso
+jordan|Amman|Asia|Arabic|Jordanian_dinar
+united states|Washington|North America|English+Spanish|dollar
+netherlands|Amsterdam|Europe|Dutch|euro
+switzerland|Bern|Europe|German+French|Swiss_franc
+czech republic|Prague|Europe|Czech|koruna
+scotland|Edinburgh|Europe|English+Scots|pound
+wales|Cardiff|Europe|English+Welsh|pound
+serbia|Belgrade|Europe|Serbian|Serbian_dinar
+slovakia|Bratislava|Europe|Slovak|euro
+slovenia|Ljubljana|Europe|Slovenian|euro
+estonia|Tallinn|Europe|Estonian|euro
+latvia|Riga|Europe|Latvian|euro
+lithuania|Vilnius|Europe|Lithuanian|euro
+albania|Tirana|Europe|Albanian|lek
+malta|Valletta|Europe|Maltese+English|euro
+saudi arabia|Riyadh|Asia|Arabic|riyal
+qatar|Doha|Asia|Arabic|Qatari_riyal
+oman|Muscat|Asia|Arabic|Omani_rial
+pakistan|Islamabad|Asia|Urdu+Punjabi|Pakistani_rupee
+bangladesh|Dhaka|Asia|Bengali|taka
+indonesia|Jakarta|Asia|Indonesian|rupiah
+mongolia|Ulaanbaatar|Asia|Mongolian|tugrik
+laos|Vientiane|Asia|Lao|kip
+venezuela|Caracas|South America|Spanish|bolivar
+ecuador|Quito|South America|Spanish|US_dollar
+paraguay|Asuncion|South America|Spanish+Guarani|guarani
+costa rica|San Jose|North America|Spanish|colon
+nigeria|Abuja|Africa|English+Hausa|naira
+uganda|Kampala|Africa|English+Swahili|Ugandan_shilling
+tanzania|Dodoma|Africa|Swahili+English|Tanzanian_shilling
+senegal|Dakar|Africa|French+Wolof|CFA_franc
+rwanda|Kigali|Africa|Kinyarwanda|Rwandan_franc
+zambia|Lusaka|Africa|English+Bemba|kwacha
+angola|Luanda|Africa|Portuguese|kwanza
+botswana|Gaborone|Africa|English+Setswana|pula
+libya|Tripoli|Africa|Arabic|Libyan_dinar
+tunisia|Tunis|Africa|Arabic|Tunisian_dinar
+algeria|Algiers|Africa|Arabic+Berber|Algerian_dinar
+fiji|Suva|the South Pacific|English+Fijian|Fijian_dollar
+""".split("\n") if line)
+}
+THE_COUNTRIES = {"united states", "netherlands", "czech republic", "philippines"}  # written with "the"
+CAPITALS = {country: row[0] for country, row in COUNTRIES.items()}
 
 OPPOSITE_PAIRS = [
     tuple(pair.split("/"))
@@ -97,35 +179,27 @@ PHRASES = {
 }
 
 
-def _fact(name: str, table: list[tuple[list[str], str]], weight: float, examples: tuple[str, ...]) -> None:
-    """One skill over a table of (acceptable questions, answer) facts."""
-
-    @skill(name, weight=weight, examples=examples, canned=True)
-    def generate(rng, split):
-        questions, answer = rng.choice(table)
-        user = decorate(rng, rng.choice(questions), "question")
-        return Sample(name, user, say(answer), background_mem(rng, split), background_calc(rng))
-
-
-_fact(
+fact_table(
     "facts.capital",
-    [([f"what is the capital of {c}", f"what's the capital of {c}", f"capital of {c}", f"what is {c}'s capital",
-       f"which city is the capital of {c}"], f"The capital of {title_case(c)} is {k}.") for c, k in CAPITALS.items()],
-    weight=2.5, examples=("What is the capital of France?", "Capital of Japan?"),
+    [([q for n in ([c, f"the {c}"] if c in THE_COUNTRIES else [c])
+       for q in (f"what is the capital of {n}", f"what's the capital of {n}", f"capital of {n}",
+                 f"what is {n}'s capital", f"which city is the capital of {n}")],
+      f"The capital of {'the ' if c in THE_COUNTRIES else ''}{title_case(c)} is {k}.") for c, k in CAPITALS.items()],
+    weight=3.5, examples=("What is the capital of France?", "Capital of Japan?"),
 )
-_fact(
+fact_table(
     "facts.opposite",
     [([f"what is the opposite of {w}", f"what's the opposite of {w}", f"opposite of {w}",
        f"give me the opposite of {w}"], f"The opposite of {w} is {o}.") for w, o in OPPOSITES.items()],
     weight=2.0, examples=("What is the opposite of hot?",),
 )
-_fact(
+fact_table(
     "facts.sound",
     [([f"what sound does {article(a)} {a} make", f"what does {article(a)} {a} say",
        f"what noise does {article(a)} {a} make"], f"{article(a).capitalize()} {a} says {s}.") for a, s in SOUNDS.items()],
     weight=0.6, examples=("What sound does a cow make?",),
 )
-_fact(
+fact_table(
     "facts.legs",
     [([f"how many legs does {article(a)} {a} have", f"how many legs has {article(a)} {a}",
        f"legs on {article(a)} {a}"],
@@ -133,7 +207,7 @@ _fact(
      for a, n in LEGS.items()],
     weight=0.6, examples=("How many legs does a spider have?",),
 )
-_fact(
+fact_table(
     "facts.color",
     [([f"what color is {article(t)} {t}", f"what colour is {article(t)} {t}", f"what is the color of {article(t)} {t}"],
       f"{article(t).capitalize()} {t} is {c}.") for t, c in COLOURS_OF.items()]
@@ -141,13 +215,13 @@ _fact(
        for t, c in [("the sky", "blue"), ("grass", "green"), ("snow", "white"), ("blood", "red"), ("coal", "black")]],
     weight=0.6, examples=("What color is a banana?",),
 )
-_fact(
+fact_table(
     "facts.time",
     [([f"how many {stem}", "how many " + stem.replace(" are in ", " in ")], a) for stem, a in TIME_UNITS.items()],
     weight=0.7, examples=("How many days are in a week?",),
 )
-_fact("facts.planet", PLANETS, weight=0.6, examples=("Which planet is closest to the Sun?",))
-_fact(
+fact_table("facts.planet", PLANETS, weight=0.6, examples=("Which planet is closest to the Sun?",))
+fact_table(
     "facts.language",
     [([f"how do you say {p} in {lang}", f"what is {p} in {lang}", f"{p} in {lang}", f"say {p} in {lang}"],
       f"{p.capitalize()} in {lang.capitalize()} is {word}.")
@@ -156,9 +230,8 @@ _fact(
 )
 
 _OTHER_COUNTRIES = """
-bhutan laos oman yemen chad mali niger togo benin fiji samoa tonga malta cyprus albania armenia georgia moldova
-slovakia slovenia paraguay bolivia guyana suriname honduras panama senegal rwanda zambia angola namibia botswana
-malawi gabon eritrea somalia sudan libya tunisia algeria
+bhutan yemen mali togo benin samoa tonga cyprus armenia moldova bolivia guyana suriname honduras panama gabon
+namibia malawi eritrea somalia sudan
 """.split()
 
 
@@ -177,7 +250,7 @@ def _capital_unknown(rng, split):
                         "which city is the capital of {}"])
     return Sample("facts.capital_unknown", decorate(rng, frame.format(country), "question"),
                   say(f"I don't know the capital of {title_case(country)}."),
-                  background_mem(rng, split), background_calc(rng))
+                  background_mem(rng, split), background_calc(rng), work=not_known(country))
 
 
 _NO_OPPOSITE = [w for w in WORDS if w not in OPPOSITES and w not in RESERVED]
@@ -189,7 +262,8 @@ def _opposite_unknown(rng, split):
     frame = rng.choice(["what is the opposite of {}", "what's the opposite of {}", "opposite of {}",
                         "give me the opposite of {}"])
     return Sample("facts.opposite_unknown", decorate(rng, frame.format(word), "question"),
-                  say(f"I don't know the opposite of {word}."), background_mem(rng, split), background_calc(rng))
+                  say(f"I don't know the opposite of {word}."), background_mem(rng, split), background_calc(rng),
+                  work=not_known(word))
 
 
 # ----------------------------------------------------------------------------

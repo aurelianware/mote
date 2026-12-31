@@ -127,7 +127,7 @@ class Curriculum:
         weights = dict(zip(self.names, self.weights))
         pool = []
         for _ in range(POOL_SAMPLES):
-            sample = core.generate(self.rng, "train", weights)
+            sample = core.random_effort(core.generate(self.rng, "train", weights), self.rng)
             ids, mask = core.encode(sample, self.tokenizer)
             pool.append((ids, mask, self.index[sample.skill]))
         pool.sort(key=lambda item: len(item[0]))

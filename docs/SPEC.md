@@ -82,10 +82,13 @@ Every user string the curriculum generates must be a fixed point of `normalize`.
 One turn is one independent context (Mote is stateless between turns except for its memory notebook):
 
 ```
-<bos>[<nocalc>]<mem>MEMORY</mem><user>USER<mote>OUTPUT<eot>
+<bos>[<nocalc>][EFFORT]<mem>MEMORY</mem><user>USER<mote>OUTPUT<eot>
 ```
 
 - `<nocalc>` is present iff the calculator is switched off.
+- `EFFORT` says how much work to put in: `</think>` for low (never use the scratchpad), nothing for medium, and one, two or
+  three `<think>` tokens for high (think first), extra high (think, then work it out again) and maximum (twice again).
+  Models trained before this existed only know medium.
 - `MEMORY` is the notebook serialized as `key=value` entries joined by `;` (empty string when empty).
 - `USER` is the normalized user text (1..96 characters).
 - `OUTPUT` is produced by the model, following this grammar:
@@ -565,6 +568,10 @@ time units (days in a week ...), planets, hello/thank you in a few languages.
 - `meaning.kind`: `is a carrot a fruit` -> `No, a carrot is a vegetable, not a fruit.` | `Yes, a cat is an animal.`
 - `meaning.which`: `which one is a color: dog, red, car` -> `Red is a color.`
 - `meaning.read`: a sentence or two and a question about it -> a short answer.
+
+**history.*, space.*, country.*, sent.*, math.*, code.*** (tables and generators in `topics.py`, `sentences.py`, `maths.py` and
+`coding.py`): facts about history, space and countries; making, fixing and changing sentences; two-step stories, averages,
+shapes and missing numbers; what coding words mean and small drawings for the page's Code tab.
 
 **mem.*** (the notebook; labels from section 4)
 - `mem.set.<key>`: the user states a fact -> note + acknowledgement.

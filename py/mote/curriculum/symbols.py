@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import random
 
-from .core import Sample, background_calc, background_mem, decorate, draw, rand_word, skill
+from .core import Sample, Work, background_calc, background_mem, decorate, draw, rand_word, skill
 from .kit import say
 from ..tools import run_tool
 
@@ -35,14 +35,23 @@ def count_sentence(word: str, letter: str) -> str:
     return f"There is 1 {letter} in {word}." if n == 1 else f"There are {n} {letter}'s in {word}."
 
 
-def _word_skill(name: str, frames: list[str], answer, weight: float, examples: tuple[str, ...]) -> None:
+def _backwards(word: str, rng: random.Random) -> Work:
+    letters = list(word[::-1])
+    slip = letters[:]
+    if len(slip) > 1:
+        i = rng.randrange(len(slip) - 1)
+        slip[i], slip[i + 1] = slip[i + 1], slip[i]
+    return Work(" ".join(letters), " ".join(slip) if slip != letters else None)
+
+
+def _word_skill(name: str, frames: list[str], answer, weight: float, examples: tuple[str, ...], work=None) -> None:
     @skill(name, weight=weight, examples=examples)
     def generate(rng, split):
         word = rand_word(rng, split)
         frame = rng.choice(frames)
         kind = "question" if frame.startswith(("what", "how")) else "command"
         return Sample(name, decorate(rng, frame.format(word), kind), answer(word),
-                      background_mem(rng, split), background_calc(rng))
+                      background_mem(rng, split), background_calc(rng), work=work and work(word, rng))
 
 
 _word_skill(
@@ -50,7 +59,7 @@ _word_skill(
     ["reverse {}", "reverse {}", "reverse the word {}", "spell {} backwards", "say {} backwards", "{} backwards",
      "what is {} backwards"],
     lambda w: say(f"{w} reversed is {w[::-1]}."),
-    4.0, ("Reverse banana", "Spell stressed backwards"),
+    4.0, ("Reverse banana", "Spell stressed backwards"), work=_backwards,
 )
 _word_skill(
     "str.length",

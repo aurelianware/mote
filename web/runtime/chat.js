@@ -12,15 +12,21 @@ const MAX_CALLS = 3;
 const CLOSERS = { think: '</think>', call: '</call>', note: '</note>' };
 const OPENERS = { '<think>': 'think', '<call>': 'call', '<note>': 'note' };
 
+// How much effort to put into the answer: tokens right after `<bos>[<nocalc>]` (SPEC 3). Only models
+// trained with them understand them; at 'medium' the prompt is the same as it always was.
+export const EFFORT_FLAGS = {
+  low: ['</think>'], medium: [], high: ['<think>'], extra: ['<think>', '<think>'], max: ['<think>', '<think>', '<think>'],
+};
+
 /**
- * The prompt `<bos>[<nocalc>]<mem>MEMORY</mem><user>USER<mote>`.
+ * The prompt `<bos>[<nocalc>][EFFORT]<mem>MEMORY</mem><user>USER<mote>`.
  * `memory` is a Memory or its serialized string; `user` must already be normalized.
  */
-export function buildContext(tokenizer, { memory, calculator = true, user }) {
+export function buildContext(tokenizer, { memory, calculator = true, user, effort = 'medium' }) {
   const id = (token) => tokenizer.id(token);
   const notebook = typeof memory === 'string' ? memory : memory.serialize();
   return [
-    id('<bos>'), ...(calculator ? [] : [id('<nocalc>')]),
+    id('<bos>'), ...(calculator ? [] : [id('<nocalc>')]), ...EFFORT_FLAGS[effort].map(id),
     id('<mem>'), ...tokenizer.encodeText(notebook), id('</mem>'),
     id('<user>'), ...tokenizer.encodeText(user), id('<mote>'),
   ];
@@ -59,12 +65,12 @@ export class Chat {
    */
   *respond(userText, {
     temperature = 0.8, topP = 0.9, topK = 0, calculator = true, maxNewTokens = 320, now = undefined,
-    tool = undefined, record = true,
+    tool = undefined, record = true, effort = 'medium',
   } = {}) {
     const { model, tokenizer, memory, rng } = this;
     const maxSeq = model.config.max_seq;
     const user = normalize(userText);
-    const ids = buildContext(tokenizer, { memory, calculator, user });
+    const ids = buildContext(tokenizer, { memory, calculator, user, effort });
     const session = model.newSession({ recordAttention: record, recordResiduals: record });
     this.lastSession = session;
     this.lastIds = ids;

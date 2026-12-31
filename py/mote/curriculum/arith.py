@@ -8,11 +8,12 @@ Weights are roughly percentages of all training samples.
 from __future__ import annotations
 
 import random
+import re
 from datetime import datetime, timedelta
 
 from .. import tools
 from ..normalize import MAX_USER_CHARS
-from .core import Sample, background_calc, background_mem, decorate, draw, skill
+from .core import Sample, Work, background_calc, background_mem, decorate, draw, skill
 from .kit import TOO_HARD, add_trace, canned, say, sub_trace
 from .pools import NAMES, OBJECTS
 
@@ -180,13 +181,22 @@ def _error(rng, split):
 
 
 _UNSUPPORTED = ["square root of {a}", "sqrt {a}", "what is the square root of {a}", "cube root of {a}", "sin of {a}",
-                "cos of {a}", "tan of {a}", "log of {a}", "{a} factorial", "factorial of {a}", "{a} mod {b}",
-                "{a} modulo {b}", "what is the average of {a} and {b}"]
+                "cos of {a}", "tan of {a}", "log of {a}", "{a} factorial", "factorial of {a}", "{a} mod {b}", "{a} modulo {b}"]
+
+
+def _unsupported_request(r: random.Random) -> str:
+    a = number(r, 4)
+    while a in _SQUARES:  # math.root knows these
+        a = number(r, 4)
+    return r.choice(_UNSUPPORTED).format(a=a, b=number(r, 3))
+
+
+_SQUARES = {n * n for n in range(1, 31)}
 
 
 @skill("calc.unsupported", weight=0.5, examples=("Square root of 144",))
 def _unsupported(rng, split):
-    text = draw(rng, split, lambda r: r.choice(_UNSUPPORTED).format(a=number(r, 4), b=number(r, 3)))
+    text = draw(rng, split, _unsupported_request)
     return Sample("calc.unsupported", decorate(rng, text, "question"),
                   say("I can only add, subtract, multiply, divide and take powers."),
                   background_mem(rng, split), background_calc(rng))
@@ -248,15 +258,36 @@ _mental("mental.sub", "-", _sub_operands, 6.0, ("What is 4827-1956?",))
 _mental("mental.times", "*", lambda r: (r.randint(0, 12), r.randint(0, 12)), 1.5, ("7 times 8",))
 
 
+def times_trace(a: int, b: int) -> str:
+    """``times_trace(34, 6)`` -> ``"30*6=180, 4*6=24, 180+24=204"``, for a two-digit times a one-digit number."""
+    tens, ones = a // 10 * 10, a % 10
+    return f"{tens}*{b}={tens * b}, {ones}*{b}={ones * b}, {tens * b}+{ones * b}={a * b}"
+
+
+def _long_times(text: str, rng: random.Random) -> Work | None:
+    """34*6 is too hard at a glance, but not with some thinking."""
+    found = re.search(r"(\d+)(?: ?[*x] ?| times | by )(\d+)=?$", text.removesuffix(" ="))
+    if not found or re.search(r"[-+/^(%.,]", text) or "div" in text or len(re.findall(r"\d+", text)) != 2:
+        return None
+    a, b = int(found[1]), int(found[2])
+    big, small = max(a, b), min(a, b)
+    if not (13 <= big <= 99 and 2 <= small <= 9):
+        return None
+    trace = times_trace(big, small)
+    i = rng.choice([i for i, c in enumerate(trace) if c.isdigit()])
+    slip = trace[:i] + rng.choice([d for d in "0123456789" if d != trace[i]]) + trace[i + 1:]
+    return Work(trace, slip, [("text", f"{a}*{b} = {a * b}.")])
+
+
 def _too_hard(r: random.Random) -> str:
-    kind = r.randrange(7)
+    kind = r.choice([0, 1, 1, 1, 2, 3, 4, 5, 6])
     if kind == 0:  # one operand just past, or far past, the column limit
         big = r.choice([10000, r.randint(10000, 10999), r.randint(10000, 999999999)])
         a, b = r.sample([big, number(r, 4)], 2)
         return _mental_request(r, a, b, r.choice("+-"))
     if kind == 1:  # beyond the 12 times table
         big = r.choice([13, r.randint(13, 99), number(r, 6) + 13])
-        a, b = r.sample([big, r.randint(2, 99)], 2)
+        a, b = r.sample([big, r.choice([r.randint(2, 9), r.randint(2, 99)])], 2)
         return _mental_request(r, a, b, "*")
     if kind == 2:
         a, b = number(r), number(r, 3) + 1
@@ -277,10 +308,11 @@ def _too_hard(r: random.Random) -> str:
     return r.choice([f"what is {p} percent of {a}", f"{p}% of {a}", f"double {a}", f"what is half of {a}"])
 
 
-@skill("mental.toohard", weight=2.5, examples=("What is 123456 * 789?",))
+@skill("mental.toohard", weight=3.5, examples=("What is 123456 * 789?",))
 def _toohard(rng, split):
     text = draw(rng, split, _too_hard)
-    return Sample("mental.toohard", decorate(rng, text, "question"), say(TOO_HARD), background_mem(rng, split), False)
+    return Sample("mental.toohard", decorate(rng, text, "question"), say(TOO_HARD), background_mem(rng, split), False,
+                  work=_long_times(text, rng))
 
 
 # ----------------------------------------------------------------------------

@@ -85,7 +85,7 @@ def greedy_raw(model: MoteModel, sample: core.Sample, tokenizer: Tokenizer, max_
     """Constrained greedy decoding; tool calls are answered from the sample's own results."""
     masks = _masks(model.config.vocab_size)
     results = [content for kind, content in sample.segments if kind == "result"]
-    ids = build_context(tokenizer, serialize(sample.mem), sample.user, sample.calc)
+    ids = build_context(tokenizer, serialize(sample.mem), sample.user, sample.calc, sample.effort)
     prompt_length = len(ids)
     span, written = None, 0
     text: list[str] = []

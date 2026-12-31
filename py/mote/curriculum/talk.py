@@ -45,7 +45,7 @@ canned(
 canned(
     "chat.bye",
     ["bye", "goodbye", "see you", "see you later", "good night", "bye bye", "see ya", "i have to go",
-     "talk to you later", "catch you later", "i'm leaving now", "gotta go", "bye for now"],
+     "talk to you later", "catch you later", "i'm leaving now", "gotta go", "bye for now", "bye then", "see you tomorrow", "i'm off now", "time to go"],
     _by_name(["Goodbye!", "See you soon!"], ["Bye, {name}!", "See you soon, {name}!"]),
     weight=0.6, kind="social", examples=("Goodbye",),
 )
@@ -109,9 +109,27 @@ def _feelings(rng, split):
 canned(
     "chat.compliment",
     ["you're great", "you are awesome", "good job", "well done", "you are smart", "nice work", "you're so cute",
-     "i like you", "you're amazing"],
+     "i like you", "you're amazing", "you're very helpful", "you are so helpful", "you're helpful", "you're the best"],
     ["Aww, thank you!", "That's kind of you!"],
     weight=0.4, kind="social", examples=("Good job!",),
+)
+canned(
+    "chat.goodday",
+    [f"i had {a} day" for a in ("a great", "a good", "a fun", "a nice", "an amazing", "the best")]
+    + ["today was great", "today was fun", "my day was good", "i had fun today", "it was a good day"],
+    ["That's great to hear!", "Lovely, I'm glad!"], weight=0.5, kind="social",
+)
+canned(
+    "chat.badday",
+    [f"i had {a} day" for a in ("a bad", "a hard", "a long", "a terrible", "an awful", "the worst")]
+    + ["today was bad", "today was hard", "my day was bad", "it was a bad day"],
+    ["I'm sorry to hear that. I hope things get better soon."], weight=0.4, kind="social",
+)
+canned(
+    "chat.wrong",
+    ["that's wrong", "that is wrong", "that's not right", "you're wrong", "you got it wrong", "that's not true",
+     "wrong", "no that's wrong", "that's incorrect", "you made a mistake"],
+    ["Sorry! I make mistakes. Try asking me in another way."], weight=0.5, kind="social",
 )
 canned(
     "chat.insult",
@@ -237,8 +255,8 @@ canned(
     ["help", "what can you do", "what can i ask you", "show me examples", "what are your skills", "show examples",
      "how can you help", "commands",
      "what can you do for me", "what can you help me with", "what can you help with", "how can you help me", "can you help me", "i need help", "what are you able to do", "what are you good at", "what do you know how to do", "what should i ask you", "what else can you do"],
-    ['I can do sums ("what is 12*34"), explain words ("what does brave mean"), play with words ("reverse banana"), remember things ("my name is Sam"), '
-     "tell jokes and tell the time."],
+    ['I know some history, space, countries and coding. I can also do sums ("what is 12*34"), explain words ("what does brave mean"), '
+     'fix sentences, remember things ("my name is Sam") and tell jokes.'],
     weight=0.6, kind="command", examples=("What can you do?",),
 )
 
@@ -260,9 +278,8 @@ _UNKNOWN_ANSWERS = [
 ]
 _COUNTRIES = ["peru", "kenya", "japan", "brazil", "norway", "egypt", "india", "chile", "nepal", "cuba", "spain",
               "canada", "mexico", "ghana", "france", "italy", "poland", "turkey", "vietnam", "iceland"]
-_GADGETS = ["telephone", "radio", "camera", "airplane", "computer", "television", "bicycle", "printing press",
-            "light bulb", "microscope", "compass", "steam engine"]
-_COUNTED = ["continents", "oceans", "countries", "stars", "people", "rivers", "languages", "islands", "trees", "birds"]
+_GADGETS = ["radio", "camera", "computer", "television", "bicycle", "microscope", "compass", "steam engine"]
+_COUNTED = ["stars", "people", "rivers", "languages", "islands", "trees", "birds"]
 _SPORTS = ["football", "tennis", "cricket", "hockey", "baseball", "rugby", "golf", "chess"]
 _PEOPLE = ["boss", "teacher", "landlord", "neighbor", "friend", "team", "doctor", "client"]
 _TOPICS = ["space", "history", "cats", "music", "love", "the sea", "autumn", "robots", "dragons", "coffee",
@@ -278,26 +295,39 @@ def _word(r: random.Random) -> str:
     return r.choice(_PLAIN_WORDS)
 
 
+_KNOWN_YEARS = {1066, 1492, 1776, 1789, 1903, 1912, 1914, 1918, 1939, 1945, 1969, 1989}  # history.fact
+
+
+def _other_year(r: random.Random) -> int:
+    return r.choice([y for y in range(1000, 2026) if y not in _KNOWN_YEARS])
+
+
+def _no_rhyme(r: random.Random) -> str:
+    from .sentences import RHYMED  # sentences needs this package's other families first
+    while (word := _word(r)) in RHYMED:
+        pass
+    return word
+
+
 def _unknown(r: random.Random) -> str:
     """One plausible request that no skill covers."""
     pick = r.choice
     templates = (
         lambda: f"what is the population of {pick(_COUNTRIES)}",
         lambda: f"who is the president of {pick(_COUNTRIES)}",
-        lambda: f"tell me about {pick(_COUNTRIES)}",
         lambda: f"who won the {pick(_SPORTS)} match",
         lambda: f"who won the {pick(_SPORTS)} world cup",
         lambda: f"who won the world cup in {r.randrange(1950, 2026)}",
         lambda: f"who won the election in {pick(_COUNTRIES)}",
-        lambda: f"what happened in {r.randrange(1000, 2026)}",
+        lambda: f"what happened in {_other_year(r)}",
         lambda: f"how many {pick(_COUNTED)} are there",
         lambda: f"how many {pick(_COUNTED)} are in {pick(_COUNTRIES)}",
         lambda: f"how many {pick(_COUNTED)} are there in the world",
-        lambda: f"who was the first person to {pick(['walk on the moon', 'climb everest', 'sail around the world'])}",
+        lambda: f"who was the first person to {pick(['cross the desert', 'ride a bicycle', 'eat chocolate', 'swim the channel'])}",
         lambda: f"what's the score of the {pick(_SPORTS)} game",
         lambda: f"what's the weather in {pick(CITIES)}",
         lambda: pick(["what's the weather", "what is the weather like", "how is the weather today",
-                      "what is the meaning of life", "why is the sky blue", "can you write me a poem"]),
+                      "what is the meaning of life", "can you write me a poem"]),
         lambda: f"will it rain in {pick(CITIES)} tomorrow",
         lambda: f"how far is {pick(CITIES)} from {pick(CITIES)}",
         lambda: f"what time zone is {pick(CITIES)} in",
@@ -326,10 +356,8 @@ def _unknown(r: random.Random) -> str:
         lambda: f"send a message to {pick(NAMES)}",
         lambda: f"who is {pick(NAMES)}",
         lambda: f"translate {_word(r)} to {pick(_LANGS)}",
-        lambda: f"use {_word(r)} in a sentence",
-        lambda: f"what rhymes with {_word(r)}",
-        lambda: f"write code to print {_word(r)} in {pick(_CODE)}",
-        lambda: f"can you code in {pick(_CODE)}",
+        lambda: f"what rhymes with {_no_rhyme(r)}",
+        lambda: f"write a {pick(_CODE)} program for {pick(_TOPICS)}",
         lambda: f"what is the stock price of {pick(_COMPANIES)}",
         lambda: f"open {pick(_APPS)}",
         lambda: f"why do {pick(ANIMALS)}s sleep",
@@ -337,7 +365,6 @@ def _unknown(r: random.Random) -> str:
         lambda: f"how long do {pick(ANIMALS)}s live",
         lambda: f"draw me a {pick(ANIMALS)}",
         lambda: f"set an alarm for {r.randint(1, 12)} o'clock",
-        lambda: f"what happened in {r.randint(1500, 2020)}",
         lambda: f"play some {pick(_TOPICS)}",
         lambda: f"help me with my {pick(_TOPICS)} homework",
         lambda: _word(r),

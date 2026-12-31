@@ -8,8 +8,8 @@ from __future__ import annotations
 import random
 
 from ..memory import title_case
-from .core import Sample, article, background_calc, background_mem, decorate, draw, pick, skill
-from .kit import say
+from .core import Sample, Work, article, background_calc, background_mem, decorate, draw, pick, skill
+from .kit import known, not_known, say
 from .knowledge import CAPITALS
 from .pools import ANIMALS, NAMES, RESERVED, WORDS
 
@@ -443,25 +443,31 @@ DEFINED = frozenset(word for word, _, _ in _DEFINITIONS)
 
 @skill("meaning.define", weight=9.0, examples=("What does brave mean?", "What is a castle?"), canned=True)
 def _define(rng, split):
-    _, frames, answer = rng.choice(_DEFINITIONS)
+    word, frames, answer = rng.choice(_DEFINITIONS)
     return Sample("meaning.define", decorate(rng, rng.choice(frames), "question"), say(answer),
-                  background_mem(rng, split), background_calc(rng))
+                  background_mem(rng, split), background_calc(rng), work=known(word))
 
 
-_UNDEFINED = [w for w in WORDS if w not in DEFINED and w not in RESERVED]
+# Words that other lessons explain ("what is a loop"), so Mote must not say that it does not know them.
+_TAUGHT_ELSEWHERE = set("""loop function variable string array bug program file server browser binary pixel canvas code coding
+noun verb adjective adverb pronoun vowel comma rhyme plural sentence paragraph fraction percent average angle area radius
+decimal prime galaxy comet asteroid meteor orbit gravity eclipse satellite universe astronaut space mummy pharaoh gladiator
+continent history algebra geometry website python object parameter""".split())
+_UNDEFINED = [w for w in WORDS if w not in DEFINED and w not in RESERVED and w not in _TAUGHT_ELSEWHERE]
 
 
 def _made_up(r: random.Random) -> str:
     return "".join(r.choice("bdfgklmnprstvz") + r.choice("aeiou") for _ in range(r.randint(2, 4))) + r.choice(["", "n", "k", "b"])
 
 
-@skill("meaning.define_unknown", weight=1.5, examples=("What does zorbak mean?",))
+@skill("meaning.define_unknown", weight=5.0, examples=("What does zorbak mean?",))
 def _define_unknown(rng, split):
     known = lambda w: w in DEFINED or w in RESERVED
     word = pick(rng, _UNDEFINED, split) if rng.random() < 0.5 else draw(
         rng, split, lambda r: next(w for w in iter(lambda: _made_up(r), None) if not known(w)))
     return Sample("meaning.define_unknown", decorate(rng, rng.choice(_MEAN_FRAMES).format(word), "question"),
-                  say(f"I don't know what {word} means yet."), background_mem(rng, split), background_calc(rng))
+                  say(f"I don't know what {word} means yet."), background_mem(rng, split), background_calc(rng),
+                  work=not_known(word))
 
 
 # ----------------------------------------------------------------------------
@@ -477,14 +483,16 @@ _SAME_FRAMES = ["what is another word for {}", "another word for {}", "what's an
 def _same(rng, split):
     word = rng.choice(sorted(SYNONYMS))
     return Sample("meaning.same", decorate(rng, rng.choice(_SAME_FRAMES).format(word), "question"),
-                  say(f"Another word for {word} is {SYNONYMS[word]}."), background_mem(rng, split), background_calc(rng))
+                  say(f"Another word for {word} is {SYNONYMS[word]}."), background_mem(rng, split), background_calc(rng),
+                  work=known(word))
 
 
-@skill("meaning.same_unknown", weight=0.7, examples=("Another word for pencil?",))
+@skill("meaning.same_unknown", weight=1.5, examples=("Another word for pencil?",))
 def _same_unknown(rng, split):
     word = pick(rng, _NO_SYNONYM, split)
     return Sample("meaning.same_unknown", decorate(rng, rng.choice(_SAME_FRAMES).format(word), "question"),
-                  say(f"I don't know another word for {word}."), background_mem(rng, split), background_calc(rng))
+                  say(f"I don't know another word for {word}."), background_mem(rng, split), background_calc(rng),
+                  work=not_known(word))
 
 
 _NO_SYNONYM = [w for w in WORDS if w not in SYNONYMS and w not in RESERVED]
@@ -500,26 +508,38 @@ def _member(r: random.Random, but: str = "") -> tuple[str, str]:
     return r.choice(KINDS[kind]), kind
 
 
-def _kind_question(r: random.Random) -> tuple[str, str, str]:
+def _wrong_kind(r: random.Random) -> tuple[str, str, str]:
     item, kind = _member(r)
-    return item, kind, kind if r.random() < 0.5 else r.choice([k for k in KINDS if k != kind])
+    return item, kind, r.choice([k for k in KINDS if k != kind])
 
 
-@skill("meaning.kind", weight=4.5, examples=("Is a cat an animal?", "Is a carrot a fruit?"))
-def _kind(rng, split):
-    item, kind, asked = draw(rng, split, _kind_question)
+def _kind_sample(name, rng, split, item, kind, asked):
     answer = f"{title_case(item) if kind in _CAPITAL_KINDS else _named(item, kind)} is {_a(kind)}"
     answer = f"Yes, {answer}." if asked == kind else f"No, {answer}, not {_a(asked)}."
-    return Sample("meaning.kind", decorate(rng, f"is {_named(item, kind)} {_a(asked)}", "question"), say(answer),
-                  background_mem(rng, split), background_calc(rng))
+    other = rng.choice([k for k in KINDS if k != kind])
+    return Sample(name, decorate(rng, f"is {_named(item, kind)} {_a(asked)}", "question"), say(answer),
+                  background_mem(rng, split), background_calc(rng),
+                  work=Work(f"{item}: {kind}, asked: {asked}", f"{item}: {other}, asked: {asked}"))
 
 
-def _which_question(r: random.Random) -> tuple[tuple[str, ...], str, str]:
-    """(the words, the one that fits, the kind asked for)."""
+# Every true pair is practised. Were some held out, Mote would only ever see those words with a "No".
+@skill("meaning.is", weight=3.0, examples=("Is a cat an animal?",), canned=True)
+def _is(rng, split):
+    item, kind = _member(rng)
+    return _kind_sample("meaning.is", rng, split, item, kind, kind)
+
+
+@skill("meaning.kind", weight=3.0, examples=("Is a carrot a fruit?",))
+def _kind(rng, split):
+    return _kind_sample("meaning.kind", rng, split, *draw(rng, split, _wrong_kind))
+
+
+def _which_question(r: random.Random) -> tuple[tuple[tuple[str, str], ...], str, str]:
+    """(the words and their kinds, the one that fits, the kind asked for)."""
     item, kind = _member(r)
-    words = [item]
+    words = [(item, kind)]
     while len(words) < 3:
-        other, _ = _member(r, but=kind)
+        other = _member(r, but=kind)
         if other not in words:
             words.append(other)
     r.shuffle(words)
@@ -528,10 +548,15 @@ def _which_question(r: random.Random) -> tuple[tuple[str, ...], str, str]:
 
 @skill("meaning.which", weight=2.5, examples=("Which one is a color: dog, red, car",))
 def _which(rng, split):
-    words, item, kind = draw(rng, split, _which_question)
+    pairs, item, kind = draw(rng, split, _which_question, key=lambda q: str((tuple(w for w, _ in q[0]), q[1], q[2])))
+    words = [word for word, _ in pairs]
+    kinds = [k for _, k in pairs]
+    mixed = kinds[1:] + kinds[:1]
     frame = rng.choice(["which one is {}: {}", "which of these is {}: {}", "which word is {}: {}", "which is {}: {}"])
     return Sample("meaning.which", decorate(rng, frame.format(_a(kind), ", ".join(words)), "question"),
-                  say(f"{_start(item, kind)} is {_a(kind)}."), background_mem(rng, split), background_calc(rng))
+                  say(f"{_start(item, kind)} is {_a(kind)}."), background_mem(rng, split), background_calc(rng),
+                  work=Work(", ".join(f"{w} {k}" for w, k in zip(words, kinds)),
+                            ", ".join(f"{w} {k}" for w, k in zip(words, mixed))))
 
 
 # ----------------------------------------------------------------------------
@@ -553,11 +578,23 @@ _WHY = ["it was raining", "the toy broke", "the dog ran away", "the game was ove
         "the race was long", "the team won", "the ice cream fell", "a friend came to visit", "it was very late"]
 
 
+_DONE = ["ate lunch", "played a game", "read a book", "cleaned the room", "fed the cat", "called a friend",
+         "washed the car", "painted a picture", "took a nap", "baked a cake", "watched a film", "did the homework"]
+
+
+def two_ing(done: str) -> str:
+    """``"ate lunch"`` -> ``"eating lunch"``."""
+    verb, rest = done.split(" ", 1)
+    return {"ate": "eating", "played": "playing", "read": "reading", "cleaned": "cleaning", "fed": "feeding",
+            "called": "calling", "washed": "washing", "painted": "painting", "took": "taking", "baked": "baking",
+            "watched": "watching", "did": "doing"}[verb] + " " + rest
+
+
 def _reading(r: random.Random) -> tuple[str, str]:
     """(text and question, answer)"""
     first, second = (n for n in r.sample(NAMES, 2))
     A, B = title_case(first), title_case(second)
-    form = r.randrange(9)
+    form = r.randrange(13)
     if form == 0:
         color, thing = r.choice(_COLORS), r.choice(_HAVE)
         text = f"{first} has a {color} {thing}"
@@ -618,6 +655,34 @@ def _reading(r: random.Random) -> tuple[str, str]:
             (f"{text}. who gave the {thing}", f"{A} gave the {thing}."),
             (f"{text}. what did {first} give {second}", f"{A} gave {B} a {thing}."),
         ])
+    if form == 8:  # "her dog" becomes the name's dog
+        place, pet, their = r.choice(_PLACES), r.choice(_PETS), r.choice(["her", "his"])
+        text = f"{first} went to the {place} with {their} {pet}"
+        return r.choice([
+            (f"{text}. who went to the {place}", f"{A} and {their} {pet} went to the {place}."),
+            (f"{text}. where did {first} go", f"{A} went to the {place}."),
+            (f"{text}. what did {first} take to the {place}", f"{A} took {their} {pet}."),
+        ])
+    if form == 9:  # what came first
+        one, two = r.sample(_DONE, 2)
+        word = r.choice(["before", "after"])
+        text = f"{first} {one} {word} {two_ing(two)}"
+        early, late = (one, two) if word == "before" else (two, one)
+        return r.choice([(f"{text}. what did {first} do first", f"{A} {early} first."),
+                         (f"{text}. what did {first} do last", f"{A} {late} last.")])
+    if form == 10:  # who is the most
+        third = r.choice([n for n in NAMES if n not in (first, second)])
+        word = r.choice("taller older faster stronger".split())
+        text = f"{first} is {word} than {second} and {second} is {word} than {third}"
+        most, least = {"taller": ("tallest", "shortest"), "older": ("oldest", "youngest"),
+                       "faster": ("fastest", "slowest"), "stronger": ("strongest", "weakest")}[word]
+        return r.choice([(f"{text}. who is the {most}", f"{A} is the {most}."),
+                         (f"{text}. who is the {least}", f"{title_case(third)} is the {least}.")])
+    if form == 11:  # true or not
+        color, thing = r.choice(_COLORS), r.choice(_HAVE)
+        asked = color if r.random() < 0.5 else r.choice([c for c in _COLORS if c != color])
+        yes = "Yes" if asked == color else "No"
+        return f"{first} has a {color} {thing}. is the {thing} {asked}", f"{yes}, the {thing} is {color}."
     word, why = r.choice(_FEEL), r.choice(_WHY)
     text = f"{first} was {word} because {why}"
     return r.choice([
@@ -634,7 +699,12 @@ def _short_reading(r: random.Random) -> tuple[str, str]:
             return text, answer
 
 
-@skill("meaning.read", weight=7.0, examples=("Tom has a red ball. What color is the ball?",))
+@skill("meaning.read", weight=9.0, examples=("Tom has a red ball. What color is the ball?",))
 def _read(rng, split):
     text, answer = draw(rng, split, _short_reading, key=lambda pair: pair[0])
-    return Sample("meaning.read", text, say(answer), background_mem(rng, split), background_calc(rng))
+    story, question = text.split(". ")
+    parts = story.split(" and ")
+    told = max(parts, key=lambda p: len(set(p.split()) & set((question + " " + answer.lower().rstrip(".")).split())))
+    other = next((p for p in parts if p != told), None)
+    return Sample("meaning.read", text, say(answer), background_mem(rng, split), background_calc(rng),
+                  work=Work(f"told: {told}", other and f"told: {other}"))

@@ -30,7 +30,8 @@ SET_FRAMES = {
     "city": ["i live in {v}", "i'm from {v}", "i am from {v}", "my city is {v}", "i moved to {v}"],
     "job": ["i am {a} {v}", "i'm {a} {v}", "i work as {a} {v}", "my job is {v}"],
     "pet": ["my dog is called {v}", "my cat is called {v}", "my pet's name is {v}", "my pet is called {v}",
-            "my dog's name is {v}"],
+            "my dog's name is {v}", "i have a cat called {v}", "i have a dog named {v}", "i've got a dog called {v}",
+            "i've got a cat named {v}", "i have a pet named {v}", "we have a dog called {v}"],
     "color": ["my favorite color is {v}", "my favourite colour is {v}", "i love the color {v}"],
     "food": ["my favorite food is {v}", "my favourite food is {v}", "i love eating {v}"],
     "hobby": ["my hobby is {v}", "my favorite hobby is {v}", "in my free time i enjoy {v}"],
@@ -89,7 +90,7 @@ RECALL_FRAMES = {
     "job": ["what is my job", "what's my job", "what do i do for work", "do you know my job"],
     "pet": ["what is my pet's name", "what's my pet called", "what is my pet called", "what's my dog's name"],
     "color": ["what is my favorite color", "what's my favourite colour", "which color do i like best"],
-    "food": ["what is my favorite food", "what food do i like best", "what's my favorite food"],
+    "food": ["what is my favorite food", "what food do i like best", "what do i like to eat", "what's my favorite food"],
     "hobby": ["what is my hobby", "what's my hobby", "what do i like doing"],
 }
 

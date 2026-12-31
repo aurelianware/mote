@@ -107,14 +107,21 @@ class Tokenizer:
         return "".join(tokens[id] for id in ids if specials or id >= N_SPECIAL)
 
 
-def build_context(tokenizer: Tokenizer, memory: str, user: str, calculator: bool = True) -> list[int]:
-    """Token ids of a prompt: ``<bos>[<nocalc>]<mem>MEMORY</mem><user>USER<mote>`` (SPEC section 3).
+# How much effort to put into the answer, as tokens right after ``<bos>[<nocalc>]``. They reuse the
+# thinking tags, which never occur in a prompt otherwise, so the vocabulary stays the same.
+EFFORT_FLAGS = {"low": ("</think>",), "medium": (), "high": ("<think>",), "extra": ("<think>",) * 2, "max": ("<think>",) * 3}
+
+
+def build_context(tokenizer: Tokenizer, memory: str, user: str, calculator: bool = True,
+                  effort: str = "medium") -> list[int]:
+    """Token ids of a prompt: ``<bos>[<nocalc>][EFFORT]<mem>MEMORY</mem><user>USER<mote>`` (SPEC section 3).
 
     ``memory`` is the serialized notebook (``Memory.serialize()``, possibly empty) and
     ``user`` the already normalized user text. The model continues from ``<mote>``.
     This is the Python twin of the JavaScript runtime's ``buildContext``.
     """
     ids = [BOS] if calculator else [BOS, NOCALC]
+    ids.extend(tokenizer.id(flag) for flag in EFFORT_FLAGS[effort])
     ids.append(MEM)
     ids.extend(tokenizer.encode_text(memory))
     ids.append(END_MEM)
