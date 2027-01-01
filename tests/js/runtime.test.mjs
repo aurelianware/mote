@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 
 import { Tokenizer } from '../../web/engine/index.js';
 import {
-  allowedMask, buildContext, calc, Chat, clock, Memory, MEMORY_KEYS, normalize, rand, runCase, runExam, runTool,
+  allowedMask, buildContext, calc, Chat, clock, fixSortCopy, Memory, MEMORY_KEYS, normalize, rand, runCase, runExam, runTool,
 } from '../../web/runtime/index.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(`../../shared/${path}`, import.meta.url), 'utf8'));
@@ -156,4 +156,12 @@ test('exam cases are marked by raw output, pattern and scripted results', () => 
   assert.equal(runCase(deps, { ...base, accept: [], pattern: '<call>rand:1-6</call><result>\\d</result>I rolled a \\d\\.<eot>' }).pass, true);
   const report = runExam(deps, [base, { ...base, accept: [] }]);
   assert.deepEqual(report, { passed: 1, total: 2, bySkill: { 'tool.dice': { passed: 1, total: 2 } } });
+});
+
+test('a sort call that repeats or drops one of the typed numbers gets them back', () => {
+  assert.equal(fixSortCopy('down 610,152,63,63,69,21,23', 'sort 610 152 63 69 21 23'), 'down 610,152,63,69,21,23');
+  assert.equal(fixSortCopy('up 5,2,9', 'sort 5 5 2 9'), 'up 5,5,2,9');
+  assert.equal(fixSortCopy('up 5,5,2,9', 'sort 5 5 2 9'), 'up 5,5,2,9');
+  assert.equal(fixSortCopy('up 4,19,7', 'sort 3 numbers: 4 19 7'), 'up 4,19,7');
+  assert.equal(fixSortCopy('up 4,91,7', 'sort 4 19 7'), 'up 4,91,7');
 });

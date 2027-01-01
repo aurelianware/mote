@@ -102,19 +102,22 @@ node tools/exam.mjs --write web/data/results.json
 
 The shipped model was made this way in stages on four CPU cores, about three hours of training in all.
 
-### The three models
+### The four models
 
 | Model | Plan (preview) | Parameters | Training | Unseen exam questions |
 |---|---|---|---|---|
 | Mote Mini | Free | 208,512 | 50 min | 430 of 456 (94.3%) |
 | Mote | Pro, Max | 1,220,352 | 176 min | 445 of 456 (97.6%) |
 | Mote Big | Ultra | 4,849,152 | 260 min | 446 of 456 (97.8%) |
+| Mote Ultra | Ultra | 10,665,216 | 502 min | 555 of 568 (97.7%) |
+
+Mote Ultra also learned history, space, countries, coding and sentences, so its exam has more questions.
 
 Effort is picked next to the model. High, Extra high and Maximum look back over each reply and warn when Mote hesitated.
 On two sets of about 1,400 unseen questions, asked of a test model, the three levels caught 14, 37 and 48 of 53 wrong answers, and doubted 35, 94
 and 208 of about 2,770 right ones. Writing longer thoughts or voting between several tries did not make answers better.
 
-Mini and Big live in `web/models/`. `MOTE_SIZE` is what the model says about its own size, so set it for training
+Mini, Big and Ultra live in `web/models/`. `MOTE_SIZE` is what the model says about its own size, so set it for training
 and for the export:
 
 ```sh
@@ -124,6 +127,7 @@ python -m mote.export runs/mini --web web/models/mini
 export MOTE_SIZE="4.8 million,6,8"
 python -m mote.train --out runs/big --minutes 150 --config d_model=256,n_layer=6,n_head=8,mlp_hidden=704 --optimizer muon --muon-lr 0.012 --probe-every-min 8 --eval-every-min 20
 python -m mote.export runs/big --web web/models/big
+export MOTE_SIZE="10.6 million,6,8"   # Mote Ultra: d_model=384,n_layer=6,n_head=8,mlp_hidden=1024, --muon-lr 0.0107, 420 min, then 80 min at 0.006
 # each then had a second round for the word lessons, with --init, --peak-lr 0.002 and:
 #   Mini 25 min at --muon-lr 0.010, Mote 60 min at 0.008, Big 110 min at 0.006
 # then, for each: node tools/exam.mjs --model <dir>/model/mote.json --cases <dir>/data/evalset.json --write <dir>/data/results.json

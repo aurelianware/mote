@@ -5,7 +5,7 @@ import { RNG } from '../engine/rng.js';
 import { sample, softmax, topTokens } from '../engine/sample.js';
 import { Memory } from './memory.js';
 import { normalize } from './normalize.js';
-import { runTool } from './tools.js';
+import { fixSortCopy, runTool } from './tools.js';
 
 const CHARS_FROM = 17;                                 // ids below are special tokens
 const MAX_CALLS = 3;
@@ -118,7 +118,12 @@ export class Chat {
           yield { type: 'note', text: buffer, ...outcome };
         } else {
           const colon = buffer.indexOf(':');
-          const name = colon < 0 ? buffer : buffer.slice(0, colon), arg = colon < 0 ? '' : buffer.slice(colon + 1);
+          const name = colon < 0 ? buffer : buffer.slice(0, colon);
+          let arg = colon < 0 ? '' : buffer.slice(colon + 1);
+          if (name === 'sort') {
+            arg = fixSortCopy(arg, user);
+            buffer = `sort:${arg}`;
+          }
           let result = tool?.(name, arg, buffer);
           if (result === undefined) {
             const u = name === 'rand' ? rng.next() : 0;

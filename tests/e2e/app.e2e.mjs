@@ -82,7 +82,7 @@ await idle(page);
 await check('Free runs Mote Mini and the bigger models are locked', async () => {
   await modelReady(page, '208,512');
   const options = await page.$$eval('#model-pick option', (all) => all.map((o) => [o.textContent, o.disabled]));
-  assert.deepEqual(options, [['Mote Mini', false], ['Mote (needs Pro)', true], ['Mote Big (needs Ultra)', true]]);
+  assert.deepEqual(options, [['Mote Mini', false], ['Mote (needs Pro)', true], ['Mote Big (needs Ultra)', true], ['Mote Ultra (needs Ultra)', true]]);
   assert.match(await ask(page, 'how big are you'), /209 thousand/);
 });
 
@@ -94,6 +94,16 @@ await check('Ultra can pick Mote Big, and older replies can still be inspected',
   assert.match(await ask(page, 'how big are you'), /4\.8 million/);
   await page.locator('.turn').first().locator('.inspect-turn').click();
   assert.equal(await page.locator('#layers li').count(), 4, 'Mini has 4 layers');
+});
+
+await check('Ultra can pick Mote Ultra, which knows history and space', async () => {
+  await page.selectOption('#model-pick', 'ultra');
+  await modelReady(page, '10,665,216');
+  assert.match(await ask(page, 'how big are you'), /10\.6 million/);
+  assert.match(await ask(page, 'when did world war 2 end'), /1945/);
+  assert.match(await ask(page, 'how far away is the moon'), /384,000/);
+  await page.selectOption('#model-pick', 'big');
+  await modelReady(page, '4,849,152');
 });
 
 await check('higher effort uses more and warns when Mote is unsure', async () => {

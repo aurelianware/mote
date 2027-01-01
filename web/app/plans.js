@@ -6,7 +6,7 @@ export const PLANS = [
   { id: 'free', name: 'Free', price: 'Free', window: 10, week: 150, extra: 'Mote Mini, the smallest model' },
   { id: 'pro', name: 'Pro', price: '$17 a month', window: 50, week: 750, extra: 'Adds Mote, the standard model' },
   { id: 'max', name: 'Max', price: '$100 a month', window: 250, week: 3750, extra: 'Mini and Mote, with much more usage' },
-  { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Adds Mote Big, the largest model' },
+  { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Adds Mote Big and Mote Ultra, the largest model, which knows history, space, countries and coding' },
 ];
 
 // How much of an average message each effort uses. Every plan has all of them. Low skips the scratchpad,

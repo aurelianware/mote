@@ -157,6 +157,21 @@ export function rand(arg, u) {
   return ERROR_TOOL;
 }
 
+/**
+ * A sort call whose numbers are the ones the person typed, but with one repeated or left out by
+ * mistake ("sort 63 69" copied as "63,63,69"), gets the person's numbers back. Anything else is kept.
+ */
+export function fixSortCopy(arg, userText) {
+  const match = /^(up|down) (.+)$/.exec(arg);
+  const typed = userText.match(/\d+/g);
+  if (!match || !typed || typed.length < 2) return arg;
+  const copied = match[2].split(',');
+  const key = (list) => [...new Set(list.map(Number))].sort((a, b) => a - b).join();
+  const same = (x, y) => x.length === y.length && x.every((v, i) => Number(v) === Number(y[i]));
+  if (same(copied, typed) || key(copied) !== key(typed)) return arg;
+  return `${match[1]} ${typed.join(',')}`;
+}
+
 /** sort("up 42,7,19") -> "7, 19, 42"; "down" puts the largest first. */
 export function sort(arg) {
   const match = /^(up|down) ([0-9]{1,12}(?:,[0-9]{1,12})*)$/.exec(arg);
