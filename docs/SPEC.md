@@ -86,8 +86,8 @@ One turn is one independent context (Mote is stateless between turns except for 
 ```
 
 - `<nocalc>` is present iff the calculator is switched off.
-- `EFFORT` is `</think>` for low effort (never use the scratchpad) and nothing for every other level. Models trained before
-  low effort was taught do not understand it, so the app keeps it locked for them.
+- `EFFORT` is `</think>` for low effort (never use the scratchpad) and nothing for every other level. Every shipped model was
+  taught it; a model trained before that would not understand it, so the app can keep a level locked (`soon`).
 - High, extra high and maximum effort write the same reply as medium and then check it: if any token had a probability
   below 0.5, 0.7 or 0.9, the app warns that Mote is not sure (`isDoubtful` in `web/runtime/doubt.js`). Replies that were a
   free choice between good ones (listed in `free-replies.js`, written by `python -m mote.free_replies`) and replies that

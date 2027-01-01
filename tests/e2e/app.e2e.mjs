@@ -109,7 +109,7 @@ await check('Ultra can pick Mote Ultra, which knows history and space', async ()
 await check('higher effort uses more and warns when Mote is unsure', async () => {
   const used = () => page.evaluate(() => JSON.parse(localStorage.getItem('mote.sent')).at(-1)[1]);
   const options = await page.$$eval('#effort-pick option', (all) => all.map((o) => [o.textContent, o.disabled]));
-  assert.deepEqual(options, [['Low (coming soon)', true], ['Medium (100% usage)', false], ['High (150% usage)', false],
+  assert.deepEqual(options, [['Low (70% usage)', false], ['Medium (100% usage)', false], ['High (150% usage)', false],
     ['Extra high (220% usage)', false], ['Maximum (300% usage)', false]]);
   assert.equal(await page.locator('#effort-pick').inputValue(), 'medium');
   await page.selectOption('#model-pick', 'mini');

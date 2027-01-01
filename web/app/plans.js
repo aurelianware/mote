@@ -9,11 +9,11 @@ export const PLANS = [
   { id: 'ultra', name: 'Ultra', price: '$200 a month', window: 1250, week: 18750, extra: 'Adds Mote Big and Mote Ultra, the largest model, which knows history, space, countries and coding' },
 ];
 
-// How much of an average message each effort uses. Every plan has all of them. Low skips the scratchpad,
-// which only models trained with it do well: `soon` keeps it out of reach until those are here. And
+// How much of an average message each effort uses. Every plan has all of them. Low skips the scratchpad
+// (every model was trained with it; `soon: true` would keep a level out of reach). And
 // above medium, Mote checks how sure it was and warns when it should not be trusted (runtime/doubt.js).
 export const EFFORTS = [
-  { id: 'low', name: 'Low', cost: 0.7, note: 'Quick, no working out', soon: true },
+  { id: 'low', name: 'Low', cost: 0.7, note: 'Quick, no working out, a little less careful' },
   { id: 'medium', name: 'Medium', cost: 1, note: '' },
   { id: 'high', name: 'High', cost: 1.5, note: 'Warns when quite unsure' },
   { id: 'extra', name: 'Extra high', cost: 2.2, note: 'Warns when a bit unsure' },
