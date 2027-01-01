@@ -521,6 +521,11 @@ def _kind_sample(name, rng, split, item, kind, asked):
 @skill("meaning.is", weight=3.0, examples=("Is a cat an animal?",), canned=True)
 def _is(rng, split):
     item, kind = _member(rng)
+    if rng.random() < 0.3:
+        frame = rng.choice(["what kind of thing is {}", "what sort of thing is {}", "what type of thing is {}"])
+        answer = f"{title_case(item) if kind in _CAPITAL_KINDS else _named(item, kind)} is {_a(kind)}."
+        return Sample("meaning.is", decorate(rng, frame.format(_named(item, kind)), "question"),
+                      say(answer[0].upper() + answer[1:]), background_mem(rng, split), background_calc(rng))
     return _kind_sample("meaning.is", rng, split, item, kind, kind)
 
 

@@ -122,6 +122,12 @@ def _close_pair(r: random.Random) -> tuple[int, int]:
     if roll < 0.35:  # same length, differing only in a late digit
         b = min(99999, a + r.choice([1, 2, 10, 100])) if r.random() < 0.5 else max(0, a - r.choice([1, 2, 10, 100]))
         return a, b
+    if roll < 0.5:  # one starts like the other but is longer: 88 and 808, 12 and 120
+        text = str(a)[:4]
+        at = r.randint(1, len(text))
+        pair = [int(text), int(text[:at] + r.choice(["0", "0", r.choice("123456789")]) + text[at:])]
+        r.shuffle(pair)
+        return pair[0], pair[1]
     return a, _number(r, 5)
 
 
@@ -143,6 +149,8 @@ def _compare(rng, split):
     frame, ask = rng.choice([
         ("which is bigger {a} or {b}", "bigger"), ("which is larger {a} or {b}", "bigger"),
         ("what is bigger {a} or {b}", "bigger"), ("which is smaller {a} or {b}", "smaller"),
+        ("which is bigger, {a} or {b}", "bigger"), ("which number is bigger, {a} or {b}", "bigger"),
+        ("which is smaller, {a} or {b}", "smaller"), ("what is smaller, {a} or {b}", "smaller"),
         ("is {a} bigger than {b}", "is_bigger"), ("is {a} larger than {b}", "is_bigger"),
         ("is {a} smaller than {b}", "is_smaller"), ("is {a} less than {b}", "is_smaller"),
     ])
@@ -187,6 +195,10 @@ def _sort(rng, split):
         ("sort {} high to low", True), ("sort {} from biggest to smallest", True), ("sort {} low to high", False),
         ("put {} in order from biggest to smallest", True), ("put {} in order from smallest to biggest", False),
         ("put these numbers in order: {}", False), ("order {} from largest to smallest", True),
+        ("sort {} from big to small", True), ("sort these from big to small {}", True), ("sort big to small {}", True),
+        ("put these biggest to least {}", True), ("put these from biggest to smallest: {}", True),
+        ("sort from high to low: {}", True), ("sort {} from small to big", False), ("sort small to big {}", False),
+        ("put these smallest to biggest {}", False), ("sort from low to high: {}", False),
     ])
     return Sample("num.sort", decorate(rng, frame.format(typed_list(rng, values)), "command"),
                   _sorted(values, descending) + say(_listing(sorted(values, reverse=descending))), background_mem(rng, split), background_calc(rng))

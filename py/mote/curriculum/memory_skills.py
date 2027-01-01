@@ -34,7 +34,8 @@ SET_FRAMES = {
             "i've got a cat named {v}", "i have a pet named {v}", "we have a dog called {v}"],
     "color": ["my favorite color is {v}", "my favourite colour is {v}", "i love the color {v}"],
     "food": ["my favorite food is {v}", "my favourite food is {v}", "i love eating {v}"],
-    "hobby": ["my hobby is {v}", "my favorite hobby is {v}", "in my free time i enjoy {v}"],
+    "hobby": ["my hobby is {v}", "my favorite hobby is {v}", "in my free time i enjoy {v}", "i love {v}", "i like {v}",
+              "i really like {v}"],
 }
 
 
@@ -91,7 +92,7 @@ RECALL_FRAMES = {
     "pet": ["what is my pet's name", "what's my pet called", "what is my pet called", "what's my dog's name"],
     "color": ["what is my favorite color", "what's my favourite colour", "which color do i like best"],
     "food": ["what is my favorite food", "what food do i like best", "what do i like to eat", "what's my favorite food"],
-    "hobby": ["what is my hobby", "what's my hobby", "what do i like doing"],
+    "hobby": ["what is my hobby", "what's my hobby", "what do i like doing", "what hobby do i have"],
 }
 
 

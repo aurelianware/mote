@@ -106,10 +106,11 @@ def _symbolic(rng, split):
 BINARY_PHRASES = [
     ("{a} plus {b}", "{a}+{b}"), ("{a} minus {b}", "{a}-{b}"), ("{a} times {b}", "{a}*{b}"),
     ("{a} multiplied by {b}", "{a}*{b}"), ("{a} divided by {b}", "{a}/{b}"),
+    ("{a} split by {b}", "{a}/{b}"), ("{a} shared by {b}", "{a}/{b}"),
 ]
 COMMAND_PHRASES = [
     ("add {a} and {b}", "{a}+{b}"), ("subtract {b} from {a}", "{a}-{b}"), ("multiply {a} by {b}", "{a}*{b}"),
-    ("divide {a} by {b}", "{a}/{b}"),
+    ("divide {a} by {b}", "{a}/{b}"), ("split {a} by {b}", "{a}/{b}"),
 ]
 OTHER_PHRASES = [
     ("{p} percent of {a}", "{a}*{p}/100"), ("{p}% of {a}", "{a}*{p}/100"), ("{a} squared", "{a}^2"),
