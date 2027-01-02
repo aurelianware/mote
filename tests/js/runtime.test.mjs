@@ -146,6 +146,18 @@ test('turns end cleanly at the limits', () => {
   assert.equal(full.reason, 'context');
 });
 
+test('notes are only erased when the user asks', () => {
+  for (const [note, user, left] of [
+    ['*=', 'do you remember me?', 'name=Ada'], ['name=', 'do you remember my name?', 'name=Ada'],
+    ['*=', 'Forget everything', ''], ['name=', 'delete my name', ''],
+  ]) {
+    const chat = chatFor(`<note>${note}</note>Done.<eot>`);
+    chat.memory.apply('name=Ada');
+    for (const _ of chat.respond(user)) ;
+    assert.equal(chat.memory.serialize(), left, user);
+  }
+});
+
 test('exam cases are marked by raw output, pattern and scripted results', () => {
   const output = '<call>rand:1-6</call><result>4</result>I rolled a 4.<eot>';
   const deps = { model: scripted('<call>rand:1-6</call>I rolled a 4.<eot>'), tokenizer };

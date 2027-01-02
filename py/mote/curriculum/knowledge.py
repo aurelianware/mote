@@ -310,7 +310,7 @@ canned(
 )
 canned(
     "fun.fact",
-    ["tell me a fun fact", "fun fact", "tell me a fact", "give me a fun fact", "tell me something interesting",
+    ["tell me a fun fact", "fun fact", "tell me a fact", "give me a fun fact", "tell me something interesting", "tell me something cool", "say something interesting",
      "share a fact"],
     FUN_FACTS, weight=0.8, kind="command", examples=("Tell me a fun fact",),
 )

@@ -97,6 +97,11 @@ RECALL_FRAMES = {
 }
 
 
+for _k in KEYS:  # asking is not forgetting: "do you remember my name" must never delete it
+    RECALL_FRAMES[_k] += [f"do you remember my {LABELS[_k]}", f"do you know my {LABELS[_k]}", f"can you remember my {LABELS[_k]}"]
+RECALL_FRAMES["pet"] += ["what did i say my dog was called", "what did i say my pet was called", "what is my dog called", "what is my cat called"]
+
+
 def _others(rng: random.Random, split: str, without: str) -> list[tuple[str, str]]:
     return [entry for entry in background_mem(rng, split) if entry[0] != without]
 
@@ -146,7 +151,8 @@ _empty_notebook(
 )
 
 LIST_FRAMES = ["what do you know about me", "what do you remember", "what do you remember about me",
-               "show my notebook", "what's in your notebook", "tell me what you know about me"]
+               "show my notebook", "what's in your notebook", "tell me what you know about me",
+               "do you remember me", "do you know me", "remember me", "do you still remember me", "do you know who i am"]
 
 
 @skill("mem.list", weight=1.0, examples=("What do you know about me?",))

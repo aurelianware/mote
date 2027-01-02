@@ -9,6 +9,7 @@ import { fixSortCopy, runTool } from './tools.js';
 
 const CHARS_FROM = 17;                                 // ids below are special tokens
 const MAX_CALLS = 3;
+const ASKS_TO_FORGET = /\b(forget|clear|erase|delete|remove|reset|wipe|empty)\b/i;
 const CLOSERS = { think: '</think>', call: '</call>', note: '</note>' };
 const OPENERS = { '<think>': 'think', '<call>': 'call', '<note>': 'note' };
 
@@ -113,7 +114,9 @@ export class Chat {
         if (state === 'think') {
           thinks.push(buffer);
         } else if (state === 'note') {
-          const outcome = memory.apply(buffer);
+          // Erasing needs the user to ask for it: a tiny model can mistake "do you remember me?" for "forget me".
+          const outcome = buffer.endsWith('=') && !ASKS_TO_FORGET.test(user)
+            ? { ok: false, op: 'invalid' } : memory.apply(buffer);
           notes.push({ text: buffer, ...outcome });
           yield { type: 'note', text: buffer, ...outcome };
         } else {

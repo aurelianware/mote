@@ -76,7 +76,7 @@ def bare(term: str) -> str:
 
 fact_table("code.word",
            [([f"what is {w}", f"what's {w}", f"explain {w}"] + [f.format(bare(w)) for f in (
-               "what does {} mean in coding", "what does {} mean", "define {}") if "in code" not in w], a)
+               "what does {} mean in coding", "what does {} mean", "define {}", "what does a {} do") if "in code" not in w], a)
             for w, a in WORDS_OF_CODE.items()], weight=3.5, examples=("What is a variable?", "What is a loop?"))
 fact_table("code.howto", HOW_TO, weight=2.5, examples=("How do I make a variable?",))
 
