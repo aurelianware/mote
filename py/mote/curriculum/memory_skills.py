@@ -33,7 +33,8 @@ SET_FRAMES = {
             "my dog's name is {v}", "i have a cat called {v}", "i have a dog named {v}", "i've got a dog called {v}",
             "i've got a cat named {v}", "i have a pet named {v}", "we have a dog called {v}"],
     "color": ["my favorite color is {v}", "my favourite colour is {v}", "i love the color {v}"],
-    "food": ["my favorite food is {v}", "my favourite food is {v}", "i love eating {v}"],
+    "food": ["my favorite food is {v}", "my favourite food is {v}", "i love eating {v}", "i love {v}", "i like {v}",
+             "i really like eating {v}"],
     "hobby": ["my hobby is {v}", "my favorite hobby is {v}", "in my free time i enjoy {v}", "i love {v}", "i like {v}",
               "i really like {v}"],
 }

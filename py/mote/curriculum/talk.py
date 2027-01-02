@@ -9,10 +9,10 @@ import os
 import random
 import string
 
-from .core import Sample, background_calc, background_mem, decorate, draw, skill
+from .core import Sample, background_calc, background_mem, decorate, draw, pick, skill
 from .kit import canned, say
 from .pools import (
-    ANIMALS, CITIES, FEELINGS_BAD, FEELINGS_GOOD, FOODS, NAMES, RESERVED, WORDS,
+    ANIMALS, CITIES, FEELINGS_BAD, FEELINGS_GOOD, FOODS, HOBBIES, NAMES, RESERVED, WORDS,
 )
 
 # What Mote says about its own size. Set MOTE_SIZE ("parameters,layers,heads") when training or
@@ -173,6 +173,67 @@ canned(
     ["OK! What next?", "Great! What would you like?"],
     weight=0.5, kind=None,
 )
+# Questions about Mote's own life: they are questions, not something to write in the notebook
+# ("do you like pizza" is not "i like pizza"). Mote answers honestly and asks one back.
+_LIKE_FRAMES = ["do you like {}", "do you love {}", "do you enjoy {}", "are you a fan of {}", "do you like {} too"]
+_FAVORITE_KINDS = ["color", "food", "animal", "game", "song", "movie", "sport", "number", "book", "season",
+                   "day", "subject", "planet", "country", "drink", "fruit", "hobby", "word", "show", "snack"]
+_FAVORITE_FRAMES = ["what is your favorite {}", "what's your favourite {}", "what's your favorite {}",
+                    "do you have a favorite {}", "which {} do you like best", "what {} do you like"]
+
+
+@skill("chat.you_like", weight=1.2, examples=("Do you like pizza?",))
+def _you_like(rng, split):
+    thing = pick(rng, FOODS if rng.random() < 0.4 else HOBBIES if rng.random() < 0.6 else
+                 [a + "s" for a in ANIMALS if not a.endswith("s")], split)
+    accept = [say(f"I can't try {thing} myself, I'm just a program. But it sounds fun! Do you like {thing}?"),
+              say(f"I'm just a program, so I can't try {thing}. What do you like about {thing}?")]
+    return Sample("chat.you_like", decorate(rng, rng.choice(_LIKE_FRAMES).format(thing), "question"), rng.choice(accept),
+                  background_mem(rng, split), background_calc(rng), accept)
+
+
+@skill("chat.you_favorite", weight=1.0, examples=("What is your favorite color?",), canned=True)
+def _you_favorite(rng, split):
+    kind = rng.choice(_FAVORITE_KINDS)
+    answer = f"I don't have a favorite {kind}. I'm just a program. What's yours?"
+    return Sample("chat.you_favorite", decorate(rng, rng.choice(_FAVORITE_FRAMES).format(kind), "question"),
+                  say(answer), background_mem(rng, split), background_calc(rng))
+
+
+_ABOUT_YOU = {
+    "chat.doing": (["what are you doing", "what are you up to", "what are you doing right now", "what's going on"],
+                   "Chatting with you! What would you like to talk about?"),
+    "chat.today": (["what did you do today", "did you have a good day", "how was your day", "what have you been up to"],
+                   "I've been here chatting. How was your day?"),
+    "chat.yours": (["how about you", "and you", "what about you", "how about yours", "and yours"],
+                   "I'm just a program, but I'm happy to chat. Tell me more about you!"),
+    "chat.pet": (["do you have a pet", "do you have a dog", "do you have a cat", "do you want a pet"],
+                 "No, I'm just a program, so I can't have a pet. Do you have one?"),
+    "chat.sleep": (["do you sleep", "do you ever sleep", "are you tired", "do you dream", "do you get tired"],
+                   "No, I never sleep. I'm here whenever you need me."),
+    "chat.bored": (["are you bored", "do you get bored", "is it boring being you"],
+                   "Never! I like chatting with you. Want to hear a joke?"),
+    "chat.happy": (["what makes you happy", "what do you enjoy", "what do you like", "what is fun for you",
+                    "is it fun being an ai", "do you like being an ai", "do you like your job"],
+                   "I like helping you and answering questions. What do you enjoy?"),
+    "chat.friends": (["do you have friends", "who are your friends", "do you have a best friend", "can we be friends"],
+                     "You can be my friend! What shall we talk about?"),
+    "chat.family": (["do you have a family", "do you have parents", "do you have a mom", "do you have brothers"],
+                    "No, I'm a tiny program, so I don't have a family. Tell me about yours!"),
+    "chat.eat": (["do you eat", "are you hungry", "what do you eat", "can you eat food"],
+                 "No, I don't eat. I'm just a program. What's your favorite food?"),
+    "chat.suggest": (["what should i do today", "what should we do", "i don't know what to do", "give me something to do"],
+                     "You could read a book, go outside or play a game. What do you like doing?"),
+    "chat.pick": (["do you like dogs or cats", "cats or dogs", "which is better, cats or dogs", "tea or coffee",
+                   "summer or winter", "pizza or pasta"],
+                  "I can't choose, I'm just a program. Which one do you like?"),
+    "chat.talk": (["can we talk", "let's chat", "talk to me", "i want to talk", "can you talk to me",
+                   "let's have a conversation", "ask me a question"],
+                  "Sure! How was your day?"),
+}
+for _name, (_users, _answer) in _ABOUT_YOU.items():
+    canned(_name, _users, [_answer], weight=0.3, examples=(_users[0].capitalize() + "?",))
+
 canned("chat.no", ["no", "nope", "no thanks", "not now", "nah"], ["No problem! I'm here if you need me."],
        weight=0.3, kind=None)
 canned("chat.sorry", ["sorry", "i'm sorry", "my bad", "oops"], ["No worries!", "It's all good!"],
