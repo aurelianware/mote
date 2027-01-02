@@ -178,7 +178,7 @@ _SAD_NEWS = [f"{x} {y}" for x in _LOST for y in ("died", "passed away", "is sick
     "i got hurt", "i got hurt at school", "i got hurt today", "i fell over", "i broke my arm", "i hurt my leg", "i'm being bullied",
     "i got bullied", "kids at school are mean to me", "people laugh at me", "i got in trouble", "i failed my test", "my team lost the game", "we lost the game", "i lost my game today", "everyone hates me", "i feel left out", "my parents are fighting", "i got a bad grade",
     "my brother broke my toy", "my sister broke my phone", "someone stole my bike", "i lost my toy", "my phone broke", "i lost my game",
-    "i feel bad about myself", "i hate school", "i hate my life", "i cried today"]
+    "my best friend is moving away", "my friend moved away", "i feel bad about myself", "i hate school", "i hate my life", "i cried today"]
 
 
 @skill("chat.sad_news", weight=2.0, examples=("My dog died", "Nobody likes me"))
@@ -194,12 +194,12 @@ canned("chat.down", ["i'm feeling down", "i feel down", "i'm down today", "i am 
        ["I'm sorry to hear that. I hope things get better soon."], weight=0.8, kind="statement")
 canned("chat.good_news", ["i won", "we won", "i won my game", "i won my soccer game", "we won the match", "i scored a goal", "i scored a goal today",
                           "i got a good grade", "i passed my test", "i got an a on my test", "i got a medal", "i came first", "i won a prize",
-                          "i made a new friend", "i finished my homework", "i beat the level", "i did it", "i learned to swim", "i won the race"],
+                          "i made a new friend", "i made a drawing for my mom", "i made a present for my dad", "i finished my homework", "i beat the level", "i did it", "i learned to swim", "i won the race"],
        ["That's great! Well done!"], weight=1.0, kind="statement")
 _NOW = ["eating lunch", "eating dinner", "eating breakfast", "watching tv", "playing a game", "playing outside", "at school", "at home",
         "in the car", "in bed", "going to bed", "doing my homework", "making dinner", "listening to music", "at my friend's house",
         "reading a book", "on the bus", "waiting for my mom", "having a snack", "drawing a picture", "on holiday", "just relaxing",
-        "walking my dog", "cleaning my room", "building a robot", "at the park", "eating pizza", "drinking tea"]
+        "walking my dog", "playing with my cat", "playing with my dog", "playing with my friends", "cleaning my room", "building a robot", "at the park", "eating pizza", "drinking tea"]
 
 
 @skill("chat.right_now", weight=1.5, examples=("I'm eating lunch",))
@@ -395,6 +395,25 @@ _ABOUT_YOU = {
                         "i know a joke"], "Yes please! I like jokes. Tell me!"),
     "chat.cant_sleep": (["i can't sleep", "i couldn't sleep", "i can't fall asleep", "i had a bad dream", "i had a nightmare"],
                         "That's no fun. Try some slow, deep breaths. Do you want a story?"),
+    "chat.boy_girl": (["are you a boy or a girl", "are you a boy", "are you a girl", "are you a he or a she", "are you male or female"],
+                      "Neither! I'm a tiny program. Just call me Mote."),
+    "chat.looks": (["what do you look like", "do you have a face", "do you have a body", "how do you look", "can i see you"],
+                   "I don't have a body. I'm just numbers in your browser! What do you think I look like?"),
+    "chat.mistakes": (["do you ever make mistakes", "do you make mistakes", "are you always right", "do you ever get things wrong",
+                       "do you get things wrong", "can you be wrong"],
+                      "Yes, lots! I'm tiny, so it's good to check what I say."),
+    "chat.weather": (["it's raining outside", "it's raining", "it's snowing", "it's sunny today", "it's so hot today", "it's cold outside",
+                      "it's windy", "it's sunny outside", "it's really hot outside", "it's raining today"],
+                     "I can't see outside, so thanks for telling me! Do you like that weather?"),
+    "chat.am_i": (["do you think i'm funny", "do you think i'm smart", "am i funny", "am i smart", "do you think i'm cool", "am i cool",
+                   "do you think i'm nice", "am i a good person"],
+                  "I think you're great! What are you proud of?"),
+    "chat.name_pet": (["what should i name my fish", "what should i name my dog", "what should i name my cat", "what should i call my puppy",
+                       "help me name my pet", "what should i name my pet", "what should i name my hamster"],
+                      "How about Biscuit? What names do you like?"),
+    "chat.want": (["i want a puppy", "i want a dog", "i want a cat", "i want a new phone", "i want a new bike", "i want a new game",
+                   "i wish i had a dog", "i want to be famous", "i want to go to the beach", "i wish i could fly"],
+                  "That sounds fun! Why do you want that?"),
     "chat.secret": (["can you keep a secret", "can i tell you a secret", "do you have a secret", "will you keep a secret"],
                     "I can't tell anyone. My notebook stays in your browser. What's up?"),
     "chat.why_name": (["why are you called mote", "why is your name mote", "what does your name mean", "who named you"],
@@ -488,7 +507,7 @@ _ABOUT_YOU = {
                       "That's okay! We can talk about anything you like."),
     "chat.guess": (["guess what", "can i tell you something", "i have a secret", "i have something to tell you", "you know what"],
                    "Ooh, what is it? Tell me!"),
-    "chat.talk": (["can we talk", "let's chat", "talk to me", "i want to talk", "can you talk to me",
+    "chat.talk": (["can we talk", "let's chat", "talk to me", "i want to talk", "can you help me with something", "can you talk to me",
                    "let's have a conversation", "ask me a question", "wanna chat", "want to chat", "want to talk", "i'm lonely can we talk",
                    "ask me something", "what do you want to talk about", "what should we talk about"],
                   "Sure! How was your day?"),
