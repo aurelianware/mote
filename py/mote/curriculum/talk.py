@@ -12,7 +12,7 @@ import string
 from .core import Sample, background_calc, background_mem, decorate, draw, pick, skill
 from .kit import canned, say
 from .pools import (
-    ANIMALS, CITIES, FEELINGS_BAD, FEELINGS_GOOD, FOODS, HOBBIES, NAMES, RESERVED, WORDS,
+    ANIMALS, CITIES, COLORS, FEELINGS_BAD, FEELINGS_GOOD, FOODS, HOBBIES, NAMES, RESERVED, WORDS,
 )
 
 # What Mote says about its own size. Set MOTE_SIZE ("parameters,layers,heads") when training or
@@ -175,28 +175,100 @@ canned(
 )
 # Questions about Mote's own life: they are questions, not something to write in the notebook
 # ("do you like pizza" is not "i like pizza"). Mote answers honestly and asks one back.
-_LIKE_FRAMES = ["do you like {}", "do you love {}", "do you enjoy {}", "are you a fan of {}", "do you like {} too"]
+_LIKE_FRAMES = ["do you like {}", "do you love {}", "do you enjoy {}", "are you a fan of {}", "do you like {} too",
+                "are you into {}", "do you really like {}", "don't you like {}", "do you hate {}"]
+_IRREGULAR = ("fox", "mouse", "goose", "wolf", "pony", "ostrich", "lynx", "finch", "butterfly", "dragonfly", "firefly",
+              "deer", "sheep", "moose", "bison", "buffalo", "shrimp", "salmon", "trout", "starfish", "jellyfish", "goldfish")
+_ANIMALS = [a + "s" for a in ANIMALS if a not in _IRREGULAR and not a.endswith("s")]
 _FAVORITE_KINDS = ["color", "food", "animal", "game", "song", "movie", "sport", "number", "book", "season",
                    "day", "subject", "planet", "country", "drink", "fruit", "hobby", "word", "show", "snack"]
 _FAVORITE_FRAMES = ["what is your favorite {}", "what's your favourite {}", "what's your favorite {}",
-                    "do you have a favorite {}", "which {} do you like best", "what {} do you like"]
+                    "do you have a favorite {}", "which {} do you like best", "what {} do you like", "which {} do you like most",
+                    "which {} do you like", "what {} do you like best"]
 
 
-@skill("chat.you_like", weight=1.2, examples=("Do you like pizza?",))
+@skill("chat.you_like", weight=2.5, examples=("Do you like pizza?",))
 def _you_like(rng, split):
-    thing = pick(rng, FOODS if rng.random() < 0.4 else HOBBIES if rng.random() < 0.6 else
-                 [a + "s" for a in ANIMALS if not a.endswith("s")], split)
-    accept = [say(f"I can't try {thing} myself, I'm just a program. But it sounds fun! Do you like {thing}?"),
-              say(f"I'm just a program, so I can't try {thing}. What do you like about {thing}?")]
-    return Sample("chat.you_like", decorate(rng, rng.choice(_LIKE_FRAMES).format(thing), "question"), rng.choice(accept),
-                  background_mem(rng, split), background_calc(rng), accept)
+    group = rng.choice(("food", "hobby", "animal"))
+    thing = pick(rng, {"food": FOODS, "hobby": HOBBIES, "animal": _ANIMALS}[group], split)
+    frames = _LIKE_FRAMES + (["do you eat {}", "have you ever tried {}", "have you tried {}"] if group == "food" else
+                             ["do you ever do {}", "have you ever tried {}"] if group == "hobby" else [])
+    answer = {"food": f"I can't taste {thing}, I'm just a program. Do you like {thing}?",
+              "hobby": f"I've never tried {thing}, I'm just a program. Do you like {thing}?",
+              "animal": f"I've never met any {thing}, I'm just a program. Do you like {thing}?"}[group]
+    return Sample("chat.you_like", decorate(rng, rng.choice(frames).format(thing), "social"), say(answer),
+                  background_mem(rng, split), background_calc(rng))
 
 
-@skill("chat.you_favorite", weight=1.0, examples=("What is your favorite color?",), canned=True)
+_ACTIONS = """swim ; run ; dance ; sing ; drive ; cook ; draw ; paint ; fly ; jump ; walk ; climb ; ride a bike ; play football
+play chess ; play the piano ; play the guitar ; play games ; watch tv ; watch movies ; go outside ; go to school ; go shopping
+go to the beach ; go to the park ; travel ; read books ; listen to music ; play basketball ; play minecraft
+skate ; ski ; surf ; bake a cake ; take a bath ; wear clothes ; see me ; hear me ; drink water ; ride a horse ; play outside
+go on holiday ; go camping ; play sports ; do homework ; get angry ; cry ; laugh ; play tag ; build things ; use a phone"""
+_ACTIONS = [a.strip() for line in _ACTIONS.splitlines() for a in line.split(";")]
+_ACTION_FRAMES = ["can you {}", "do you {}", "do you ever {}", "do you want to {}", "would you like to {}",
+                  "do you know how to {}", "do you like to {}", "could you ever {}"]
+
+
+@skill("chat.you_do", weight=2.0, examples=("Can you swim?", "Do you watch movies?"))
+def _you_do(rng, split):
+    action = pick(rng, _ACTIONS, split)
+    answer = "No, I can only read what you type." if action in ("see me", "hear me") else (
+        f"I can't {action}, I can only chat. What about you?")
+    return Sample("chat.you_do", decorate(rng, rng.choice(_ACTION_FRAMES).format(action), "social"), say(answer),
+                  background_mem(rng, split), background_calc(rng))
+
+
+_THINK_FRAMES = ["what do you think about {}", "what do you think of {}", "what's your opinion on {}", "do you care about {}",
+                 "what are your thoughts on {}", "can we talk about {}", "let's talk about {}", "i want to talk about {}"]
+
+
+@skill("chat.you_think", weight=1.5, examples=("What do you think about music?",))
+def _you_think(rng, split):
+    topic = pick(rng, sorted({*_CHAT_TOPICS, *HOBBIES, *_ANIMALS}), split)
+    return Sample("chat.you_think", decorate(rng, rng.choice(_THINK_FRAMES).format(topic), "social"),
+                  say(f"I'd love to hear about {topic}. What do you think?"), background_mem(rng, split),
+                  background_calc(rng))
+
+
+_CHAT_TOPICS = """school music movies games homework summer winter christmas halloween birthdays money food sports
+friends family holidays books cars robots dinosaurs dragons football minecraft art science work sleep weekends rain snow
+the beach the future my school my day my friends my family video games superheroes cartoons""".split()
+_CHAT_TOPICS = [t for t in _CHAT_TOPICS if t not in ("the", "my", "day", "beach", "future", "video")] + [
+    "the beach", "the future", "my school", "my day", "my friends", "my family", "video games"]
+
+# Things people tell Mote. It cannot always tell good news from bad, so it is warm and curious.
+_WHO = ["i", "we", "my friend", "my mom", "my dad", "my brother", "my sister", "me and my friend", "my family", "my teacher"]
+_DID = ["went to the park", "went to the beach", "went to school", "went shopping", "played outside", "played football",
+        "watched a movie", "made a cake", "built a robot", "got a new phone", "got a new game", "got a present", "saw a rainbow",
+        "won a game", "lost a game", "had a party", "went swimming", "made dinner", "found a coin", "broke a cup",
+        "started a new school", "moved house", "read a book", "drew a picture", "cleaned the house", "made a video",
+        "went to the zoo", "went to a museum", "had a fight", "lost the keys", "missed the bus", "planted a tree"]
+_WHEN = ["", "", " today", " yesterday", " this morning", " last night", " last week", " after school", " at the weekend"]
+_PLANS = ["i have a test", "i have school", "we have a game", "i'm going to the beach", "i'm going to a party", "i'm going on holiday",
+          "i'm seeing my friends", "i have a football match", "i have a day off", "i'm going to the dentist", "we're going camping",
+          "i'm starting a new job", "i have a lot of homework", "my cousin is visiting", "we're having pizza"]
+_SOON = [" tomorrow", " today", " tonight", " next week", " this weekend", " on friday", " on monday", " soon"]
+
+
+@skill("chat.tell", weight=2.5, examples=("I went to the park today", "I have a test tomorrow"))
+def _tell(rng, split):
+    if rng.random() < 0.6:
+        text = draw(rng, split, lambda r: f"{r.choice(_WHO)} {r.choice(_DID)}{r.choice(_WHEN)}")
+        accept = ["Oh, really? Tell me more!", "Thanks for telling me! How did that go?"]
+    else:
+        text = draw(rng, split, lambda r: f"{r.choice(_PLANS)}{r.choice(_SOON)}")
+        accept = ["Oh! How do you feel about it?", "Thanks for telling me! Are you ready for it?"]
+    accept = [say(a) for a in accept]
+    return Sample("chat.tell", decorate(rng, text, "social"), rng.choice(accept), background_mem(rng, split),
+                  background_calc(rng), accept)
+
+
+@skill("chat.you_favorite", weight=1.5, examples=("What is your favorite color?",), canned=True)
 def _you_favorite(rng, split):
     kind = rng.choice(_FAVORITE_KINDS)
     answer = f"I don't have a favorite {kind}. I'm just a program. What's yours?"
-    return Sample("chat.you_favorite", decorate(rng, rng.choice(_FAVORITE_FRAMES).format(kind), "question"),
+    return Sample("chat.you_favorite", decorate(rng, rng.choice(_FAVORITE_FRAMES).format(kind), "social"),
                   say(answer), background_mem(rng, split), background_calc(rng))
 
 
@@ -227,12 +299,43 @@ _ABOUT_YOU = {
     "chat.pick": (["do you like dogs or cats", "cats or dogs", "which is better, cats or dogs", "tea or coffee",
                    "summer or winter", "pizza or pasta"],
                   "I can't choose, I'm just a program. Which one do you like?"),
+    # Mote only ever sees the latest message, so the answers to its own questions must make sense alone.
+    "chat.answer_yes": (["yes i do", "yes i did", "yeah i do", "yes i like it", "yes i love it", "i do", "i like it", "i love it",
+                         "yes very much", "i like them", "yes i like them", "i love them", "of course i do"],
+                        "Nice! What do you like about it?"),
+    "chat.answer_no": (["no i don't", "no i do not", "not really", "no i didn't", "i don't like it", "i don't", "i hate it",
+                        "i don't like them", "no not really", "nah not really"], "That's okay! What do you like instead?"),
+    "chat.answer_good": (["it was good", "it was great", "it was fun", "it went well", "pretty good", "good", "great",
+                          "really good", "it was amazing", "fine", "good thanks"], "I'm glad! What was the best part?"),
+    "chat.answer_bad": (["it was bad", "not good", "not so good", "it was boring", "it was terrible", "it went badly", "bad",
+                         "it was awful", "not great"], "I'm sorry to hear that. Do you want to talk about it?"),
+    "chat.birthday": (["it's my birthday", "today is my birthday", "it's my birthday today", "i turned a year older today"],
+                      "Happy birthday! How are you celebrating?"),
+    "chat.why": (["why", "why not", "how come", "but why"], "I'm too small to explain everything. What do you think?"),
+    "chat.really": (["really", "are you sure", "is that true", "oh really", "seriously"],
+                    "I think so, but I make mistakes. It's good to check!"),
+    "chat.dontknow": (["i don't know", "idk", "not sure", "i'm not sure", "i have no idea", "dunno"],
+                      "That's okay! We can talk about anything you like."),
+    "chat.guess": (["guess what", "can i tell you something", "i have a secret", "i have something to tell you", "you know what"],
+                   "Ooh, what is it? Tell me!"),
     "chat.talk": (["can we talk", "let's chat", "talk to me", "i want to talk", "can you talk to me",
-                   "let's have a conversation", "ask me a question"],
+                   "let's have a conversation", "ask me a question", "wanna chat", "want to chat", "want to talk", "i'm lonely can we talk",
+                   "ask me something", "what do you want to talk about", "what should we talk about"],
                   "Sure! How was your day?"),
 }
 for _name, (_users, _answer) in _ABOUT_YOU.items():
-    canned(_name, _users, [_answer], weight=0.3, examples=(_users[0].capitalize() + "?",))
+    canned(_name, _users, [_answer], weight=0.45, kind="social", examples=(_users[0].capitalize(),))
+
+
+_MINE = {"color": COLORS, "food": FOODS, "animal": ANIMALS}
+
+
+@skill("chat.mine", weight=0.6, examples=("Mine is blue",))
+def _mine(rng, split):
+    value = pick(rng, _MINE[rng.choice(sorted(_MINE))], split)
+    return Sample("chat.mine", decorate(rng, rng.choice(["mine is {}", "mine's {}"]).format(value), "social"),
+                  say(f"Nice choice! What do you like about {value}?"), background_mem(rng, split), background_calc(rng))
+
 
 canned("chat.no", ["no", "nope", "no thanks", "not now", "nah"], ["No problem! I'm here if you need me."],
        weight=0.3, kind=None)
@@ -333,9 +436,10 @@ canned(
 # fallback.*
 # ----------------------------------------------------------------------------
 
+# Honest, but it keeps the chat going instead of sending people off to read a list.
 _UNKNOWN_ANSWERS = [
-    "Sorry, I'm too tiny to know that. Type \"help\" to see what I can do.",
-    "I don't know that one yet. Type \"help\" to see my skills.",
+    "I don't know that one yet, sorry. What else do you want to talk about?",
+    "I don't know that yet, I'm still small. Want to ask me something else?",
 ]
 _COUNTRIES = ["peru", "kenya", "japan", "brazil", "norway", "egypt", "india", "chile", "nepal", "cuba", "spain",
               "canada", "mexico", "ghana", "france", "italy", "poland", "turkey", "vietnam", "iceland"]
@@ -405,7 +509,6 @@ def _unknown(r: random.Random) -> str:
         lambda: f"order me some {pick(FOODS)}",
         lambda: f"write a poem about {pick(_TOPICS)}",
         lambda: f"write an essay about {pick(_TOPICS)}",
-        lambda: f"what do you think about {pick(_TOPICS)}",
         lambda: f"explain {pick(_TOPICS)} to me",
         lambda: f"recommend a book about {pick(_TOPICS)}",
         lambda: f"recommend a movie about {pick(_TOPICS)}",
