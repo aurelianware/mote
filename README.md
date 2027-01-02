@@ -116,7 +116,7 @@ Before that last round, Mini, Mote and Big got 71.1%, 74.6% and 75.5% of this ex
 room to grow: it saw about as many examples as Big, with twice the parameters to fill.
 
 All four have since had chat lessons, and their exams now have chat questions too. The lessons grew between runs, so the
-rows are not quite comparable. Without those lessons Mini got 462 of the same 664 (69.6%), Big 529 (79.7%), Ultra 523 (78.8%) and Mote 530 of 632 (83.9%).
+rows are not quite comparable. Without those lessons Mini got 462 of the same 664 (69.6%), Big 529 (79.7%), Ultra 523 (78.8%) and Mote 528 (79.5%).
 The chat lessons cost a little elsewhere: on the earlier exam Mini went from 492 to 476, Mote from 553 to 544, Big from 560 to 548 and Ultra from 555 to 533 of 568
 (8 of those are only a reworded "I don't know").
 
