@@ -233,7 +233,7 @@ def _dont_like(rng, split):
 
 @skill("chat.love_thing", weight=1.5, examples=("I love dinosaurs",))
 def _love_thing(rng, split):
-    thing = pick(rng, sorted({*_ANIMALS, *_CHAT_TOPICS, *_MAYBE} - {"food", "sports", "love", "art", "football", "minecraft", "video games"}), split)
+    thing = pick(rng, sorted({*_ANIMALS, *_CHAT_TOPICS, *_MAYBE} - {"food", "sports", "love", "art", "football", "minecraft", "video games", "my family", "my school", "my friends"}), split)
     frame = rng.choice(["i love {}", "i like {}", "i really like {}", "i really love {}"])
     return Sample("chat.love_thing", decorate(rng, frame.format(thing), "social"),
                   say(f"Nice! What do you like about {thing}?"), background_mem(rng, split), background_calc(rng))
