@@ -143,7 +143,7 @@ def compare_answer(a: int, b: int, ask: str) -> str:
     return f"{'Yes' if actual == wanted else 'No'}, {a} is {actual} than {b}."
 
 
-@skill("num.compare", weight=4.0, examples=("Which is bigger 4071 or 4017?", "Is 12 smaller than 9?"))
+@skill("num.compare", weight=6.0, examples=("Which is bigger 4071 or 4017?", "Is 12 smaller than 9?"))
 def _compare(rng, split):
     a, b = draw(rng, split, _close_pair)
     frame, ask = rng.choice([
@@ -240,7 +240,7 @@ def _count_range(r: random.Random) -> tuple[int, int, bool]:
     return (end, start, False) if r.random() < 0.3 else (start, end, False)
 
 
-@skill("num.count", weight=2.0, examples=("Count from 3 to 9",))
+@skill("num.count", weight=3.5, examples=("Count from 3 to 9",))
 def _counting(rng, split):
     start, end, short = draw(rng, split, _count_range)
     user = f"count to {end}" if short else rng.choice(["count from {} to {}", "count {} to {}"]).format(start, end)
@@ -260,7 +260,7 @@ def _neighbour(r: random.Random) -> tuple[int, bool]:
     return (n if after else max(n, 1)), after
 
 
-@skill("num.next", weight=1.0, examples=("What comes after 999?",))
+@skill("num.next", weight=2.0, examples=("What comes after 999?",))
 def _next(rng, split):
     n, after = draw(rng, split, _neighbour)
     word = "after" if after else "before"
