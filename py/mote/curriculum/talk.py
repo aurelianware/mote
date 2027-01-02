@@ -176,7 +176,7 @@ _SAD_NEWS = [f"{x} {y}" for x in _LOST for y in ("died", "passed away", "is sick
                                         "won't talk to me", "is being annoying", "is annoying me")] + [
     "nobody likes me", "no one likes me", "nobody wants to play with me", "i have no friends", "i don't have any friends",
     "i got hurt", "i got hurt at school", "i got hurt today", "i fell over", "i broke my arm", "i hurt my leg", "i'm being bullied",
-    "i got bullied", "kids at school are mean to me", "people laugh at me", "i got in trouble", "i failed my test", "everyone hates me", "i feel left out", "my parents are fighting", "i got a bad grade",
+    "i got bullied", "kids at school are mean to me", "people laugh at me", "i got in trouble", "i failed my test", "my team lost the game", "we lost the game", "i lost my game today", "everyone hates me", "i feel left out", "my parents are fighting", "i got a bad grade",
     "my brother broke my toy", "my sister broke my phone", "someone stole my bike", "i lost my toy", "my phone broke", "i lost my game",
     "i feel bad about myself", "i hate school", "i hate my life", "i cried today"]
 
@@ -357,7 +357,7 @@ _CHAT_TOPICS = [t for t in _CHAT_TOPICS if t not in ("the", "my", "day", "beach"
 
 # Things people tell Mote. It cannot always tell good news from bad, so it is warm and curious.
 _WHO = ["i", "we", "my friend", "my mom", "my dad", "my brother", "my sister", "me and my friend", "my family", "my teacher"]
-_DID = ["just got home from school", "just got home", "just woke up", "went to the park", "went to the beach", "went to school", "went shopping", "played outside", "played football",
+_DID = ["just got home from school", "just got home", "just woke up", "went to the park", "went to the beach", "went to school", "went shopping", "got a new bike", "got a new toy", "learned how to ride a bike", "lost a tooth", "played outside", "played football",
         "watched a movie", "made a cake", "built a robot", "got a new phone", "got a new game", "got a present", "saw a rainbow",
         "won a game", "lost a game", "had a party", "went swimming", "made dinner", "found a coin", "broke a cup",
         "started a new school", "moved house", "read a book", "drew a picture", "cleaned the house", "made a video",
@@ -395,6 +395,18 @@ _ABOUT_YOU = {
                         "i know a joke"], "Yes please! I like jokes. Tell me!"),
     "chat.cant_sleep": (["i can't sleep", "i couldn't sleep", "i can't fall asleep", "i had a bad dream", "i had a nightmare"],
                         "That's no fun. Try some slow, deep breaths. Do you want a story?"),
+    "chat.secret": (["can you keep a secret", "can i tell you a secret", "do you have a secret", "will you keep a secret"],
+                    "I can't tell anyone. My notebook stays in your browser. What's up?"),
+    "chat.why_name": (["why are you called mote", "why is your name mote", "what does your name mean", "who named you"],
+                      "A mote is a tiny speck, and I'm a very tiny AI!"),
+    "chat.versus": (["are you better than siri", "are you better than chatgpt", "are you better than alexa", "are you as good as chatgpt",
+                     "are you the best ai", "are you better than other ais"],
+                    "No, they're much bigger than me. But I'm happy to chat!"),
+    "chat.confused": (["i don't get it", "i don't understand", "that makes no sense", "what do you mean", "that doesn't make sense",
+                       "huh"], "Sorry, I mix things up sometimes. Try asking me in another way."),
+    "chat.praise": (["that was a good answer", "good answer", "that's so cool", "that's cool", "that's awesome", "that's amazing", "wow",
+                     "that's really cool", "nice answer", "great answer", "that's interesting"],
+                    "Thanks! What should we talk about next?"),
     "chat.my_name": (["do you like my name", "is my name nice", "what do you think of my name"], "I think it's a great name!"),
     "chat.love_mine": (["i love my dog", "i love my cat", "i love my mom", "i love my dad", "i love my family", "i love my friends",
                         "i love my pet", "i love my sister", "i love my brother", "i love my school"],
@@ -431,7 +443,7 @@ _ABOUT_YOU = {
                       "I get that. Maybe do a little bit first, then take a break?"),
     "chat.doing": (["what are you doing", "what are you up to", "what are you doing right now", "what's going on"],
                    "Chatting with you! What would you like to talk about?"),
-    "chat.today": (["what did you do today", "did you have a good day", "how was your day", "what have you been up to"],
+    "chat.today": (["what did you do today", "what did you do yesterday", "what did you do at the weekend", "did you have a good day", "how was your day", "what have you been up to"],
                    "I've been here chatting. How was your day?"),
     "chat.yours": (["how about you", "and you", "what about you", "how about yours", "and yours"],
                    "I'm just a program, but I'm happy to chat. Tell me more about you!"),
@@ -451,7 +463,7 @@ _ABOUT_YOU = {
                     "No, I'm a tiny program, so I don't have a family. Tell me about yours!"),
     "chat.eat": (["do you eat", "are you hungry", "what do you eat", "can you eat food", "what did you eat today", "what did you eat", "did you eat breakfast"],
                  "No, I don't eat. I'm just a program. What's your favorite food?"),
-    "chat.suggest": (["what should i do today", "what should we do", "i don't know what to do", "give me something to do"],
+    "chat.suggest": (["what should i do today", "what should i do after school", "what should i do now", "what should i do this weekend", "what should we do", "i don't know what to do", "give me something to do"],
                      "You could read a book, go outside or play a game. What do you like doing?"),
     "chat.pick": (["do you like dogs or cats", "cats or dogs", "which is better, cats or dogs", "tea or coffee",
                    "summer or winter", "pizza or pasta"],
