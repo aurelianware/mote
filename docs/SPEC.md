@@ -158,7 +158,7 @@ Title Case = uppercase the first letter of each space-separated word, leave the 
   value; a new key is appended. `{ok:true, op:"set", key, value}`.
 - anything else -> no change. `{ok:false, op:"invalid"}`.
 
-A valid value is 1..16 characters from `[A-Za-z0-9 '-]`, with no leading/trailing space and no double space.
+A valid value is 1..24 characters from `[A-Za-z0-9 '-]`, with no leading/trailing space and no double space.
 `serialize()` = entries joined as `key=value` with `;` in insertion order (`""` when empty).
 Because there are 8 keys and 8 slots, eviction never happens.
 

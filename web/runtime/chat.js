@@ -3,7 +3,7 @@
 
 import { RNG } from '../engine/rng.js';
 import { sample, softmax, topTokens } from '../engine/sample.js';
-import { Memory } from './memory.js';
+import { MAX_VALUE_CHARS, Memory } from './memory.js';
 import { normalize } from './normalize.js';
 import { fixSortCopy, runTool } from './tools.js';
 
@@ -55,6 +55,9 @@ export class Chat {
     this.lastSession = null;                           // the Session of the last turn (for the inspector)
     this.lastIds = [];                                 // every token id of the last turn
     this._masks = Object.fromEntries(['top', 'think', 'call', 'note'].map((s) => [s, allowedMask(tokenizer, s)]));
+    const only = (ok) => this._masks.note.map((allowed, id) => (allowed && ok(tokenizer.token(id)) ? 1 : 0));
+    this._noteValue = only((t) => t === '</note>' || /^[A-Za-z0-9 '-]$/.test(t));
+    this._noteEnd = only((t) => t === '</note>');
   }
 
   /**
@@ -85,7 +88,10 @@ export class Chat {
       if (tokens >= maxNewTokens) { reason = 'max_tokens'; break; }
       if (ids.length >= maxSeq) { reason = 'context'; break; }
 
-      const mask = this._masks[state];
+      let mask = this._masks[state];
+      if (state === 'note' && buffer.includes('=')) {  // never let a value run on past what the notebook can hold
+        mask = buffer.length - buffer.indexOf('=') > MAX_VALUE_CHARS ? this._noteEnd : this._noteValue;
+      }
       const greedy = state !== 'top' || !(temperature > 0);
       const id = greedy ? argmax(logits, mask) : sample(logits, { temperature, topK, topP, rng, mask });
       const probs = softmax(logits, 1);

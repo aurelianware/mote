@@ -32,7 +32,7 @@ LABELS = {
     "hobby": "hobby",
 }
 
-MAX_VALUE_CHARS = 16
+MAX_VALUE_CHARS = 24
 
 # Words made of letters, digits, apostrophes and hyphens, separated by single spaces.
 # The alphabet excludes ';' and '=', so a value can never break the serialized form.
@@ -49,7 +49,7 @@ def title_case(s: str) -> str:
 
 
 def is_valid_value(s: str) -> bool:
-    """A valid value is 1..16 characters from ``[A-Za-z0-9 '-]``, no leading/trailing/double space."""
+    """A valid value is 1..24 characters from ``[A-Za-z0-9 '-]``, no leading/trailing/double space."""
     return isinstance(s, str) and len(s) <= MAX_VALUE_CHARS and _VALUE.fullmatch(s) is not None
 
 

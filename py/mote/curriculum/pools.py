@@ -6,7 +6,7 @@ normalized user message. Skills draw from the pools with ``core.pick`` and
 
 * ``NAMES``, ``CITIES``, ``JOBS``, ``PET_NAMES``, ``COLORS``, ``FOODS``, ``HOBBIES`` hold values for
   the notebook keys (the eighth key, ``age``, is a number). In canonical form
-  (``core.canonical``) every item is a valid notebook value of at most 16 characters.
+  (``core.canonical``) every item is a valid notebook value of at most 24 characters.
 * ``ANIMALS`` and ``OBJECTS`` are for stories and word problems.
 * ``FEELINGS`` is what a user may say after "i'm" without it being a name.
 * ``WORDS`` is the dictionary behind ``core.rand_word``.
@@ -219,7 +219,11 @@ HOBBIES = _items(
     singing, skateboarding, skating, skiing, snowboarding, soap making, soccer,
     stamp collecting, stargazing, storytelling, sudoku, surfing, swimming, table tennis,
     tap dancing, tea tasting, tennis, thrifting, trail running, traveling, video games,
-    volleyball, volunteering, weightlifting, wood carving, woodworking, writing, yoga
+    volleyball, volunteering, weightlifting, wood carving, woodworking, writing, yoga,
+    playing the drums, playing the guitar, playing the piano, playing the violin, playing the trumpet,
+    playing video games, playing with my dog, playing basketball, playing football, playing soccer,
+    playing minecraft, playing roblox, riding my bike, making videos, watching cartoons, building with lego,
+    collecting stickers, making paper planes, reading comic books, watching funny videos
     """
 )
 

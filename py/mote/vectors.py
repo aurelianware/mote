@@ -1410,10 +1410,10 @@ _MEMORY_CASES: list[tuple[list[tuple[str, str]], list[tuple[str, str]], str]] = 
     ([], [("name=-", "set")], "name=-"),
     ([], [("name='", "set")], "name='"),
     ([], [("job=7", "set")], "job=7"),
-    ([], [("city=abcdefghijklmnop", "set")], "city=abcdefghijklmnop"),  # 16 characters: the maximum
-    ([], [("city=abcdefghijklmnopq", "invalid")], ""),  # 17 characters
-    ([], [("hobby=stamp collecting", "set")], "hobby=stamp collecting"),  # 16 with the space
-    ([], [("hobby=stamp collectings", "invalid")], ""),
+    ([], [("city=abcdefghijklmnopqrstuvwx", "set")], "city=abcdefghijklmnopqrstuvwx"),  # 24 characters: the maximum
+    ([], [("city=abcdefghijklmnopqrstuvwxy", "invalid")], ""),  # 25 characters
+    ([], [("hobby=collecting postage stamp", "set")], "hobby=collecting postage stamp"),  # 24 with the spaces
+    ([], [("hobby=collecting postage stamps", "invalid")], ""),
     # values are stored as given: no canonical forms and no per-key rules are enforced
     ([], [("name=mark", "set")], "name=mark"),
     ([], [("name=MARK", "set")], "name=MARK"),

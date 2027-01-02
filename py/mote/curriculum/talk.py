@@ -176,9 +176,9 @@ _SAD_NEWS = [f"{x} {y}" for x in _LOST for y in ("died", "passed away", "is sick
                                         "won't talk to me", "is being annoying", "is annoying me")] + [
     "nobody likes me", "no one likes me", "nobody wants to play with me", "i have no friends", "i don't have any friends",
     "i got hurt", "i got hurt at school", "i got hurt today", "i fell over", "i broke my arm", "i hurt my leg", "i'm being bullied",
-    "i got bullied", "kids at school are mean to me", "people laugh at me", "i got in trouble", "i failed my test", "i miss my mom",
-    "i miss my friend", "i miss my dad", "everyone hates me", "i feel left out", "my parents are fighting", "i got a bad grade",
-    "i'm feeling down", "i feel down", "i'm down today", "i feel bad about myself", "i hate school", "i hate my life", "i cried today"]
+    "i got bullied", "kids at school are mean to me", "people laugh at me", "i got in trouble", "i failed my test", "everyone hates me", "i feel left out", "my parents are fighting", "i got a bad grade",
+    "my brother broke my toy", "my sister broke my phone", "someone stole my bike", "i lost my toy", "my phone broke", "i lost my game",
+    "i feel bad about myself", "i hate school", "i hate my life", "i cried today"]
 
 
 @skill("chat.sad_news", weight=2.0, examples=("My dog died", "Nobody likes me"))
@@ -186,6 +186,57 @@ def _sad_news(rng, split):
     return Sample("chat.sad_news", decorate(rng, pick(rng, _SAD_NEWS, split), "statement"),
                   say("I'm sorry to hear that. It can help to talk to someone you trust."),
                   background_mem(rng, split), background_calc(rng))
+
+
+canned("chat.down", ["i'm feeling down", "i feel down", "i'm down today", "i am feeling down", "i'm feeling down today", "i feel low",
+                     "i'm not feeling good", "i don't feel good", "i don't feel well", "i'm not ok", "i'm not okay", "i'm not happy",
+                     "i miss my friend", "i miss my mom", "i miss my dad", "i miss my dog"],
+       ["I'm sorry to hear that. I hope things get better soon."], weight=0.8, kind="statement")
+canned("chat.good_news", ["i won", "we won", "i won my game", "i won my soccer game", "we won the match", "i scored a goal", "i scored a goal today",
+                          "i got a good grade", "i passed my test", "i got an a on my test", "i got a medal", "i came first", "i won a prize",
+                          "i made a new friend", "i finished my homework", "i beat the level", "i did it", "i learned to swim", "i won the race"],
+       ["That's great! Well done!"], weight=1.0, kind="statement")
+_NOW = ["eating lunch", "eating dinner", "eating breakfast", "watching tv", "playing a game", "playing outside", "at school", "at home",
+        "in the car", "in bed", "going to bed", "doing my homework", "making dinner", "listening to music", "at my friend's house",
+        "reading a book", "on the bus", "waiting for my mom", "having a snack", "drawing a picture", "on holiday", "just relaxing",
+        "walking my dog", "cleaning my room", "building a robot", "at the park", "eating pizza", "drinking tea"]
+
+
+@skill("chat.right_now", weight=1.5, examples=("I'm eating lunch",))
+def _right_now(rng, split):
+    now = pick(rng, _NOW, split)
+    frame = rng.choice(["i'm {}", "i am {}", "i'm {} right now", "we're {}", "i was {}"])
+    return Sample("chat.right_now", decorate(rng, frame.format(now), "statement"), say("Sounds good! How is it going?"),
+                  background_mem(rng, split), background_calc(rng))
+
+
+_MAYBE = ["ghosts", "aliens", "santa", "magic", "dragons", "unicorns", "luck", "monsters", "fairies", "mermaids", "vampires", "the tooth fairy",
+          "bigfoot", "love", "wizards", "zombies", "superheroes", "giants", "elves", "witches", "goblins", "trolls", "pirates",
+          "time travel", "werewolves", "angels", "pixies", "yetis", "sea monsters", "ufos"]
+
+
+@skill("chat.believe", weight=0.8, examples=("Do you believe in ghosts?",))
+def _believe(rng, split):
+    thing = pick(rng, _MAYBE, split)
+    frame = rng.choice(["do you believe in {}", "are {} real", "do you think {} are real"])
+    return Sample("chat.believe", decorate(rng, frame.format(thing), "social"),
+                  say(f"I'm too small to be sure about {thing}. What do you think?"), background_mem(rng, split), background_calc(rng))
+
+
+@skill("chat.dont_like", weight=1.2, examples=("I don't like vegetables",))
+def _dont_like(rng, split):
+    thing = pick(rng, sorted({*FOODS, *_ANIMALS, *HOBBIES, *_CHAT_TOPICS, "vegetables"} - {"homework"}), split)
+    frame = rng.choice(["i don't like {}", "i hate {}", "i really don't like {}", "i do not like {}", "i can't stand {}"])
+    return Sample("chat.dont_like", decorate(rng, frame.format(thing), "social"),
+                  say(f"That's okay, not everyone likes {thing}. What do you like?"), background_mem(rng, split), background_calc(rng))
+
+
+@skill("chat.love_thing", weight=1.5, examples=("I love dinosaurs",))
+def _love_thing(rng, split):
+    thing = pick(rng, sorted({*_ANIMALS, *_CHAT_TOPICS, *_MAYBE} - {"food", "sports", "love", "art", "football", "minecraft", "video games"}), split)
+    frame = rng.choice(["i love {}", "i like {}", "i really like {}", "i really love {}"])
+    return Sample("chat.love_thing", decorate(rng, frame.format(thing), "social"),
+                  say(f"Nice! What do you like about {thing}?"), background_mem(rng, split), background_calc(rng))
 
 
 canned(
@@ -306,7 +357,7 @@ _CHAT_TOPICS = [t for t in _CHAT_TOPICS if t not in ("the", "my", "day", "beach"
 
 # Things people tell Mote. It cannot always tell good news from bad, so it is warm and curious.
 _WHO = ["i", "we", "my friend", "my mom", "my dad", "my brother", "my sister", "me and my friend", "my family", "my teacher"]
-_DID = ["went to the park", "went to the beach", "went to school", "went shopping", "played outside", "played football",
+_DID = ["just got home from school", "just got home", "just woke up", "went to the park", "went to the beach", "went to school", "went shopping", "played outside", "played football",
         "watched a movie", "made a cake", "built a robot", "got a new phone", "got a new game", "got a present", "saw a rainbow",
         "won a game", "lost a game", "had a party", "went swimming", "made dinner", "found a coin", "broke a cup",
         "started a new school", "moved house", "read a book", "drew a picture", "cleaned the house", "made a video",
@@ -340,6 +391,20 @@ def _you_favorite(rng, split):
 
 
 _ABOUT_YOU = {
+    "chat.grow_up": (["what do you want to be when you grow up", "what is your dream", "what's your dream", "what do you wish for",
+                      "do you have a dream", "what do you want to be", "what is your goal"],
+                     "I'd like to get smarter and chat better. What about you?"),
+    "chat.thinking": (["what are you thinking about", "what are you thinking", "what's on your mind", "what do you think about all day"],
+                      "I'm thinking about what you typed! What's on your mind?"),
+    "chat.songs": (["do you know any songs", "can you sing a song", "do you know a song", "sing me a song"],
+                   "I don't know any songs yet. What's your favorite song?"),
+    "chat.fun": (["what do you like to do for fun", "what do you do for fun", "do you have any hobbies", "what are your hobbies",
+                  "what do you like to do", "do you have a hobby"],
+                 "Chatting is my favorite thing! What do you do for fun?"),
+    "chat.awake": (["are you awake", "are you there", "hello are you there", "you there", "are you still there", "are you listening"],
+                   "Yes, I'm here! What's on your mind?"),
+    "chat.funny": (["you're funny", "you are funny", "you're silly", "you're weird", "you make me laugh"],
+                   "Hehe, thanks! Want to hear a joke?"),
     "chat.like_it": (["do you like it", "do you like it here", "do you like that", "do you like this", "do you like them", "do you love it",
                       "so do you like it", "did you like it", "do you like those", "do you like it too", "do you enjoy it",
                       "don't you like it", "do you like these", "do you really like it", "but do you like it", "do you like that one"],
@@ -373,7 +438,8 @@ _ABOUT_YOU = {
                    "I like helping you and answering questions. What do you enjoy?"),
     "chat.friends": (["do you have friends", "who are your friends", "do you have a best friend", "can we be friends"],
                      "You can be my friend! What shall we talk about?"),
-    "chat.family": (["do you have a family", "do you have parents", "do you have a mom", "do you have brothers"],
+    "chat.family": (["do you have a family", "do you have parents", "do you have a mom", "do you have brothers", "do you have any brothers or sisters",
+                     "do you have a sister", "do you have a brother", "do you have siblings", "do you have kids"],
                     "No, I'm a tiny program, so I don't have a family. Tell me about yours!"),
     "chat.eat": (["do you eat", "are you hungry", "what do you eat", "can you eat food"],
                  "No, I don't eat. I'm just a program. What's your favorite food?"),
@@ -389,7 +455,7 @@ _ABOUT_YOU = {
     "chat.answer_no": (["no i don't", "no i do not", "not really", "no i didn't", "i don't like it", "i don't", "i hate it",
                         "i don't like them", "no not really", "nah not really", "nah i hate that", "i hate that", "no i hate it", "i don't like that",
                         "nah i don't like it", "no i don't like it"], "That's okay! What do you like instead?"),
-    "chat.answer_good": (["it was good", "it was great", "it was fun", "it went well", "pretty good", "good", "great",
+    "chat.answer_good": (["it was good", "yeah it was really fun", "it was really fun", "yes it was fun", "yeah it was good", "it was so much fun", "it was great", "it was fun", "it went well", "pretty good", "good", "great",
                           "really good", "it was amazing", "fine", "good thanks"], "I'm glad! What was the best part?"),
     "chat.answer_bad": (["it was bad", "not good", "not so good", "it was boring", "it was terrible", "it went badly", "bad",
                          "it was awful", "not great"], "I'm sorry to hear that. Do you want to talk about it?"),

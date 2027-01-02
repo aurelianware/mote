@@ -9,7 +9,7 @@ export const MEMORY_LABELS = Object.freeze({
   color: 'favorite color', food: 'favorite food', hobby: 'hobby',
 });
 
-const MAX_VALUE_CHARS = 16;
+export const MAX_VALUE_CHARS = 24;
 // Words of letters, digits, apostrophes and hyphens, separated by single spaces. The
 // alphabet excludes ';' and '=', so a value can never break the serialized form.
 const VALUE = /^[A-Za-z0-9'-]+(?: [A-Za-z0-9'-]+)*$/;

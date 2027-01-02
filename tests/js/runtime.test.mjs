@@ -158,6 +158,13 @@ test('notes are only erased when the user asks', () => {
   }
 });
 
+test('a note that runs on past what the notebook can hold is closed', () => {
+  const chat = chatFor('<note>hobby=playing the drums. One day</note>Got it.<eot>');
+  for (const _ of chat.respond('i love playing the drums')) ;
+  assert.ok(chat.lastIds.filter((id) => tokenizer.token(id) === '</note>').length > 0);
+  assert.ok(chat.memory.serialize().length <= 30);
+});
+
 test('exam cases are marked by raw output, pattern and scripted results', () => {
   const output = '<call>rand:1-6</call><result>4</result>I rolled a 4.<eot>';
   const deps = { model: scripted('<call>rand:1-6</call>I rolled a 4.<eot>'), tokenizer };
