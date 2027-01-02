@@ -113,7 +113,7 @@ def _feelings(rng, split):
 canned(
     "chat.compliment",
     ["you're great", "you are awesome", "good job", "well done", "you are smart", "nice work", "you're so cute",
-     "i like you", "you're amazing", "you're very helpful", "you are so helpful", "you're helpful", "you're the best"],
+     "i like you", "i think you're cool", "i think you're great", "you're cool", "you are cool", "you're amazing", "you're very helpful", "you are so helpful", "you're helpful", "you're the best"],
     ["Aww, thank you!", "That's kind of you!"],
     weight=0.4, kind="social", examples=("Good job!",),
 )
@@ -322,7 +322,7 @@ _ACTIONS = """swim ; run ; dance ; sing ; drive ; cook ; draw ; paint ; fly ; ju
 play chess ; play the piano ; play the guitar ; play games ; watch tv ; watch movies ; go outside ; go to school ; go shopping
 go to the beach ; go to the park ; travel ; read books ; listen to music ; play basketball ; play minecraft
 skate ; ski ; surf ; bake a cake ; take a bath ; wear clothes ; see me ; hear me ; drink water ; ride a horse ; play outside
-go on holiday ; go camping ; play sports ; do homework ; get angry ; cry ; laugh ; play tag ; build things ; use a phone"""
+go on holiday ; go camping ; play sports ; do homework ; get angry ; get mad ; cry ; laugh ; play tag ; build things ; use a phone"""
 _ACTIONS = [a.strip() for line in _ACTIONS.splitlines() for a in line.split(";")]
 _ACTION_FRAMES = ["can you {}", "do you {}", "do you ever {}", "do you want to {}", "would you like to {}",
                   "do you know how to {}", "do you like to {}", "could you ever {}"]
@@ -391,6 +391,14 @@ def _you_favorite(rng, split):
 
 
 _ABOUT_YOU = {
+    "chat.your_joke": (["do you want to hear a joke", "can i tell you a joke", "i have a joke", "wanna hear a joke", "want to hear a joke",
+                        "i know a joke"], "Yes please! I like jokes. Tell me!"),
+    "chat.cant_sleep": (["i can't sleep", "i couldn't sleep", "i can't fall asleep", "i had a bad dream", "i had a nightmare"],
+                        "That's no fun. Try some slow, deep breaths. Do you want a story?"),
+    "chat.my_name": (["do you like my name", "is my name nice", "what do you think of my name"], "I think it's a great name!"),
+    "chat.love_mine": (["i love my dog", "i love my cat", "i love my mom", "i love my dad", "i love my family", "i love my friends",
+                        "i love my pet", "i love my sister", "i love my brother", "i love my school"],
+                       "Aww, that's lovely! What makes them special?"),
     "chat.grow_up": (["what do you want to be when you grow up", "what is your dream", "what's your dream", "what do you wish for",
                       "do you have a dream", "what do you want to be", "what is your goal"],
                      "I'd like to get smarter and chat better. What about you?"),
@@ -434,14 +442,14 @@ _ABOUT_YOU = {
     "chat.bored": (["are you bored", "do you get bored", "is it boring being you"],
                    "Never! I like chatting with you. Want to hear a joke?"),
     "chat.happy": (["what makes you happy", "what do you enjoy", "what do you like", "what is fun for you",
-                    "is it fun being an ai", "do you like being an ai", "do you like your job"],
+                    "is it fun being an ai", "what's the best thing about being a robot", "what is the best thing about being an ai", "is it fun being a robot", "do you like being an ai", "do you like your job"],
                    "I like helping you and answering questions. What do you enjoy?"),
     "chat.friends": (["do you have friends", "who are your friends", "do you have a best friend", "can we be friends"],
                      "You can be my friend! What shall we talk about?"),
     "chat.family": (["do you have a family", "do you have parents", "do you have a mom", "do you have brothers", "do you have any brothers or sisters",
                      "do you have a sister", "do you have a brother", "do you have siblings", "do you have kids"],
                     "No, I'm a tiny program, so I don't have a family. Tell me about yours!"),
-    "chat.eat": (["do you eat", "are you hungry", "what do you eat", "can you eat food"],
+    "chat.eat": (["do you eat", "are you hungry", "what do you eat", "can you eat food", "what did you eat today", "what did you eat", "did you eat breakfast"],
                  "No, I don't eat. I'm just a program. What's your favorite food?"),
     "chat.suggest": (["what should i do today", "what should we do", "i don't know what to do", "give me something to do"],
                      "You could read a book, go outside or play a game. What do you like doing?"),
