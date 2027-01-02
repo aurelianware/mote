@@ -109,7 +109,7 @@ The shipped model was made this way in stages on four CPU cores, about three hou
 | Mote Mini | Free | 208,512 | 140 min | 552 of 664 (83.1%) |
 | Mote | Pro, Max | 1,220,352 | 451 min | 638 of 664 (96.1%) |
 | Mote Big | Ultra | 4,849,152 | 490 min | 622 of 664 (93.7%) |
-| Mote Ultra | Ultra | 10,665,216 | 610 min | 632 of 664 (95.2%) |
+| Mote Ultra | Ultra | 10,665,216 | 720 min | 643 of 664 (96.8%) |
 
 All four also learned history, space, countries, coding and sentences, so the exam has more questions than before.
 Before that last round, Mini, Mote and Big got 71.1%, 74.6% and 75.5% of this exam. Mote Ultra has the most
@@ -117,7 +117,7 @@ room to grow: it saw about as many examples as Big, with twice the parameters to
 
 All four have since had chat lessons, and their exams now have chat questions too. The lessons grew between runs, so the
 rows are not quite comparable. Without those lessons Mini got 462 of the same 664 (69.6%), Big 529 (79.7%), Ultra 523 (78.8%) and Mote 528 (79.5%).
-The chat lessons cost a little elsewhere: on the earlier exam Mini went from 492 to 476, Mote from 553 to 544, Big from 560 to 548 and Ultra from 555 to 533 of 568
+The chat lessons cost a little elsewhere: on the earlier exam Mini went from 492 to 476, Mote from 553 to 544, Big from 560 to 548 and Ultra from 555 to 549 of 568
 (8 of those are only a reworded "I don't know").
 
 Low effort skips the working out: on 552 unseen questions Mote got 504 right at Low and 537 at Medium.
